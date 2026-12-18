@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<!-- © 2026 Miron K. All rights reserved. -->
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Трекер автобусов ЕКБ — v1.1</title>
+<style>
+:root{--bg:#0f1419;--surface:#1a2332;--surface-2:#232f42;--border:#263244;--green:#34d399;--green-dark:#10b981;--green-glow:rgba(52,211,153,0.2);--amber:#fbbf24;--blue:#38bdf8;--red:#f87171;--red-bg:rgba(248,113,113,0.14);--text:#e8eaed;--muted:#9aa4b2}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:48px}
+.container{max-width:880px;margin:0 auto;padding:20px 16px}
+header{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:46px;height:46px;border-radius:12px;background:rgba(52,211,153,0.15);border:1px solid rgba(52,211,153,0.4);display:flex;align-items:center;justify-content:center;font-size:24px}
+.brand h1{font-size:20px;font-weight:800;background:linear-gradient(90deg,var(--green),var(--text),var(--green));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:titleShine 8s linear infinite}
+@keyframes titleShine{from{background-position:200% 0}to{background-position:-200% 0}}
+.brand p{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.header-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rank-badge{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:6px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.rank-title{font-size:12px;font-weight:700;color:var(--amber)}
+.rank-progress{font-size:10px;color:var(--muted)}
+button{cursor:pointer;border-radius:10px;font-weight:600;font-size:13px;padding:9px 13px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);transition:all .15s ease}
+button:hover{border-color:var(--green)}
+.btn-danger{color:#fca5a5;border-color:rgba(248,113,113,0.35);background:var(--red-bg)}
+.btn-danger:hover{background:rgba(248,113,113,0.25);border-color:var(--red)}
+.btn-trash{color:#fde68a;border-color:rgba(251,191,36,0.35);background:rgba(251,191,36,0.12)}
+.btn-primary{background:var(--green);color:#0f1419;border-color:var(--green);font-weight:700}
+.btn-primary:hover{background:#6ee7b7}
+.btn-sub{color:#fca5a5;border-color:rgba(248,113,113,0.35);background:var(--red-bg);font-weight:700}
+.btn-sub:hover{background:rgba(248,113,113,0.25);border-color:var(--red)}
+.btn-sound,.btn-settings{font-size:18px;padding:6px 10px;background:transparent;border:1px solid var(--border)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:640px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center}
+.stat-val{font-size:24px;font-weight:800;color:var(--green)}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px}
+.bus-of-day-card{background:linear-gradient(135deg,var(--surface) 0%,var(--surface-2) 100%);border:1px solid var(--green);border-radius:18px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bus-of-day-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.bus-of-day-value{font-size:22px;font-weight:800;color:var(--amber);margin-top:2px}
+.goal-card,.streak-card,.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px 20px;margin-bottom:16px}
+.streak-card{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.streak-val{font-size:20px;font-weight:800;color:var(--amber)}
+.streak-record{font-size:12px;color:var(--muted)}
+.goal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.progress-bar-bg{width:100%;height:12px;background:var(--bg);border-radius:999px;overflow:hidden;margin-top:10px;border:1px solid var(--border)}
+.progress-bar-fill{height:100%;background:var(--green);border-radius:999px;transition:width .5s ease;box-shadow:0 0 10px var(--green-glow)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.quick-row{display:flex;flex-wrap:wrap;gap:8px}
+input[type="text"],input[type="number"],textarea,select{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 13px;font-size:14px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--green)}
+.quick-row input[type="text"]{flex:1 1 200px}
+.quick-btns{display:flex;gap:6px;flex-wrap:wrap}
+.quick-btns button{padding:10px 14px;font-weight:700}
+.extra-fields{display:grid;grid-template-columns:1fr 0.8fr 1fr 1fr;gap:8px;margin-top:10px}
+@media(max-width:780px){.extra-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.extra-fields{grid-template-columns:1fr}}
+.carrier-chips,.recent-buses-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.chips-label{font-size:12px;color:var(--muted);margin-right:2px}
+.chip-btn{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);color:#bae6fd;font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600}
+.chip-btn:hover{background:rgba(56,189,248,0.22);border-color:var(--blue)}
+.chip-btn.active{background:var(--blue);color:#0f1419;border-color:var(--blue)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.toolbar input,.toolbar select{flex:1 1 180px}
+.bus-list{display:flex;flex-direction:column;gap:10px}
+.bus-item{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;cursor:pointer;transition:background .15s ease}
+.bus-item:hover{background:#2a3850}
+.bus-info{display:flex;flex-direction:column;gap:5px;flex:1;min-width:200px}
+.bus-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bus-num{font-size:18px;font-weight:800;color:#fff;background:#0f1419;border:1px solid var(--green);padding:2px 10px;border-radius:8px}
+.bus-symbols{font-family:"Courier New",monospace;color:#fbbf24;font-weight:700;font-size:15px}
+.bus-symbols.negative{color:var(--red)}
+.bus-count-badge{font-size:12px;background:rgba(52,211,153,0.16);color:var(--green);padding:3px 8px;border-radius:999px;font-weight:700}
+.bus-count-badge.negative{background:rgba(248,113,113,0.16);color:#fca5a5}
+.carrier-badge{font-size:12px;background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;padding:2px 9px;border-radius:999px;font-weight:600;cursor:pointer}
+.carrier-badge:hover{background:rgba(56,189,248,0.28)}
+.bus-meta{font-size:12px;color:var(--muted)}
+.bus-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bus-actions button{padding:6px 10px;font-size:12px;cursor:pointer}
+.bus-history-panel{width:100%;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:none}
+.bus-history-panel.open{display:block}
+.history-header{font-size:13px;font-weight:700;color:var(--green);margin-bottom:8px}
+.history-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);gap:8px}
+.history-row:last-child{border-bottom:none}
+.empty-state{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px;border:1px dashed var(--border);border-radius:12px}
+textarea{width:100%;min-height:92px;resize:vertical;margin-bottom:10px;font-family:"Courier New",monospace}
+.import-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chart-wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:140px;padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:8px}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart-bar{width:100%;max-width:36px;background:linear-gradient(180deg,var(--green) 0%,var(--green-dark) 100%);border-radius:6px 6px 0 0;min-height:2px;transition:height .4s ease}
+.chart-bar.today{background:linear-gradient(180deg,var(--amber) 0%,#f59e0b 100%)}
+.chart-val{font-size:11px;font-weight:700;color:var(--text)}
+.chart-label{font-size:10px;color:var(--muted);margin-top:4px;text-align:center}
+.top-list{display:flex;flex-direction:column;gap:6px}
+.top-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.top-row:hover{border-color:var(--green)}
+.top-rank{font-size:16px;font-weight:800;color:var(--amber);min-width:26px}
+.top-rank.gold{color:#fbbf24}
+.top-rank.silver{color:#cbd5e1}
+.top-rank.bronze{color:#d97706}
+.top-num{font-weight:700;font-size:15px;flex:1}
+.top-stats{font-size:12px;color:var(--muted)}
+.carrier-list{display:flex;flex-direction:column;gap:8px}
+.carrier-row{display:flex;flex-direction:column;gap:4px}
+.carrier-row-top{display:flex;justify-content:space-between;font-size:13px}
+.carrier-row-name{font-weight:600}
+.carrier-row-val{color:var(--muted)}
+.carrier-bar-bg{height:6px;background:var(--bg);border-radius:999px;overflow:hidden}
+.carrier-bar-fill{height:100%;background:var(--blue);border-radius:999px}
+.achievements-grid{display:flex;flex-wrap:wrap;gap:10px}
+.achievement{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;min-width:80px;flex:1 1 80px;max-width:120px}
+.achievement.unlocked{border-color:var(--amber);background:rgba(251,191,36,0.08)}
+.achievement.locked{opacity:.45;filter:grayscale(1)}
+.achievement-icon{font-size:24px}
+.achievement-name{font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+.achievement.unlocked .achievement-name{color:var(--amber);font-weight:600}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,20,25,0.85);backdrop-filter:blur(4px);z-index:5000;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;width:100%;max-width:520px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.65);max-height:86vh;display:flex;flex-direction:column}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-title{font-size:18px;font-weight:800}
+.modal-body{font-size:14px;color:#d1fae5;line-height:1.5;overflow-y:auto;margin-bottom:18px;display:flex;flex-direction:column;gap:10px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;color:var(--muted);font-weight:600}
+.form-hint{font-size:11px;color:var(--amber);margin-top:2px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.trash-item{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.trash-timer{font-size:12px;color:#fbbf24;font-weight:600;margin-top:3px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--surface);border:1px solid var(--green);color:var(--text);padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,0.45);z-index:6000;opacity:0;transform:translateY(10px);pointer-events:none;transition:all .25s ease;max-width:90vw}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.achievement{border-color:var(--amber);background:rgba(251,191,36,0.15);color:var(--amber);font-size:14px}
+.quick-add-card{background:linear-gradient(135deg,var(--surface) 0%,var(--surface-2) 100%);border:2px solid var(--green);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 0 20px var(--green-glow);position:relative;overflow:hidden}
+.quick-add-card::before{content:'';position:absolute;top:-50%;right:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(52,211,153,0.08) 0%,transparent 70%);pointer-events:none}
+.quick-add-card .card-title{font-size:17px;color:var(--green)}
+.aux-card{opacity:.92}
+.aux-card .card-title{color:var(--muted);font-size:14px}
+.heatmap-wrap{overflow-x:auto;padding-bottom:8px}
+.heatmap{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;min-width:fit-content}
+.heatmap-cell{width:14px;height:14px;border-radius:3px;background:var(--surface-2);border:1px solid var(--border);transition:all .2s ease;cursor:pointer}
+.heatmap-cell:hover{transform:scale(1.3);z-index:10}
+.heatmap-cell.l1{background:rgba(52,211,153,0.25)}
+.heatmap-cell.l2{background:rgba(52,211,153,0.5)}
+.heatmap-cell.l3{background:rgba(52,211,153,0.75)}
+.heatmap-cell.l4{background:var(--green)}
+.heatmap-cell.today{outline:2px solid var(--amber);outline-offset:1px}
+.heatmap-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--muted);justify-content:flex-end}
+.heatmap-legend .heatmap-cell{cursor:default}
+.heatmap-legend .heatmap-cell:hover{transform:none}
+.heatmap-tooltip{position:fixed;background:var(--surface);border:1px solid var(--green);padding:6px 10px;border-radius:8px;font-size:12px;pointer-events:none;z-index:9000;box-shadow:0 4px 12px rgba(0,0,0,0.5);white-space:nowrap;display:none}
+.rare-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;margin-left:4px}
+.rare-palindrome{background:rgba(168,85,247,0.15);color:#c4b5fd;border:1px solid rgba(168,85,247,0.4)}
+.rare-round{background:rgba(56,189,248,0.15);color:#7dd3fc;border:1px solid rgba(56,189,248,0.4)}
+.rare-repeat{background:rgba(251,191,36,0.15);color:#fde68a;border:1px solid rgba(251,191,36,0.4)}
+.rare-year{background:rgba(248,113,113,0.15);color:#fca5a5;border:1px solid rgba(248,113,113,0.4)}
+.rare-special{background:rgba(52,211,153,0.15);color:#86efac;border:1px solid rgba(52,211,153,0.4)}
+.rare-collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.rare-item{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;cursor:pointer;transition:all .15s ease}
+.rare-item:hover{border-color:var(--amber)}
+.rare-item-num{font-size:16px;font-weight:800;color:var(--text);margin-bottom:4px}
+.rare-item-cat{font-size:10px;color:var(--muted)}
+.photo-upload-area{border:2px dashed var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:all .15s ease;margin-top:8px}
+.photo-upload-area:hover{border-color:var(--green);background:rgba(52,211,153,0.05)}
+.photo-upload-area input[type="file"]{display:none}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-top:10px}
+.photo-thumb{aspect-ratio:1;border-radius:8px;overflow:hidden;position:relative;cursor:pointer;border:1px solid var(--border);background:var(--bg)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover}
+.photo-thumb-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(248,113,113,0.9);color:#fff;border:none;font-size:12px;line-height:1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.photo-viewer{position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9500;display:none;align-items:center;justify-content:center;padding:20px}
+.photo-viewer.open{display:flex}
+.photo-viewer img{max-width:90vw;max-height:80vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.8)}
+.photo-viewer-close{position:absolute;top:20px;right:20px;width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:20px;cursor:pointer}
+body.hk-on{transition:background 1.2s ease}
+body.hk-theme-newyear{--bg:#0a1530;--surface:#142347;--surface-2:#1c2e5a;--border:#2a3e6e;background:linear-gradient(135deg,#0a1530 0%,#1a0a3a 50%,#0a1530 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+body.hk-theme-xmas{--bg:#2a0a0a;--surface:#4a1515;--surface-2:#5a1f1f;--border:#7a2a2a;background:linear-gradient(135deg,#2a0a0a 0%,#3a1515 50%,#2a0a0a 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+body.hk-theme-feb23{--bg:#0a1a10;--surface:#153020;--surface-2:#1f4030;--border:#2a5540;background:linear-gradient(135deg,#0a1a10 0%,#153020 50%,#0a1a10 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+body.hk-theme-mar8{--bg:#2a0a1f;--surface:#4a1535;--surface-2:#1f4535;--border:#7a2a5a;background:linear-gradient(135deg,#2a0a1f 0%,#4a1535 50%,#2a0a1f 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+body.hk-theme-may9{--bg:#1a1005;--surface:#30200f;--surface-2:#402a15;--border:#55401f;background:linear-gradient(135deg,#1a1005 0%,#30200f 50%,#1a1005 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+body.hk-theme-sep1{--bg:#1a0f0a;--surface:#302015;--surface-2:#402a1f;--border:#554025;background:linear-gradient(135deg,#1a0f0a 0%,#302015 50%,#1a0f0a 100%);background-size:400% 400%;animation:hkGrad 60s ease infinite}
+@keyframes hkGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+#hkLayer{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden}
+.hk-garland{position:fixed;top:0;left:0;right:0;height:26px;display:flex;justify-content:space-around;align-items:flex-start;padding:0 6px;pointer-events:none;z-index:101}
+.hk-bulb{width:8px;height:12px;border-radius:4px 4px 6px 6px;opacity:.9;animation:hkBlink 1.8s ease-in-out infinite;flex-shrink:0}
+.hk-bulb:nth-child(3n){animation-delay:.3s}
+.hk-bulb:nth-child(3n+1){animation-delay:.9s}
+@keyframes hkBlink{0%,100%{opacity:.25;filter:brightness(.7)}50%{opacity:1;filter:brightness(1.5)}}
+.hk-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:102}
+.hk-flake{position:absolute;top:-12px;color:#fff;opacity:.85;animation:hkFall linear infinite;user-select:none}
+@keyframes hkFall{to{transform:translateY(105vh) rotate(360deg)}}
+.hk-petal{position:absolute;top:-16px;font-size:14px;opacity:.85;animation:hkPetal linear infinite;user-select:none}
+@keyframes hkPetal{0%{transform:translateY(-10px) rotate(0deg)}100%{transform:translateY(105vh) rotate(340deg)}}
+#hkCountdown{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;z-index:1500;pointer-events:none;background:rgba(10,14,26,.72);backdrop-filter:blur(6px);border:1px solid rgba(251,191,36,.45);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;color:#fde68a;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#hkSettingsBtn{position:fixed;left:12px;bottom:70px;z-index:1500;width:42px;height:42px;border-radius:50%;background:rgba(10,14,26,.72);border:1px solid rgba(251,191,36,.45);font-size:20px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.4);padding:0}
+#hkPanel{position:fixed;left:12px;bottom:124px;z-index:5600;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;width:min(280px,86vw);display:none;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#hkPanel.open{display:block}
+#hkPanel h4{font-size:13px;margin:0 0 8px;color:var(--text)}
+#hkPanel label{display:block;font-size:11px;color:var(--muted);margin:8px 0 3px}
+#hkPanel select,#hkPanel button{width:100%;font-size:13px;padding:8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text)}
+#hkSplash{position:fixed;inset:0;background:radial-gradient(circle at top,#1a2332 0%,#0f1419 75%);z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:24px;transition:opacity .45s ease,visibility .45s ease}
+#hkSplash.show{display:flex}
+#hkSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.hk-splash-star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:hkTw 3s ease-in-out infinite}
+@keyframes hkTw{0%,100%{opacity:.25}50%{opacity:1}}
+.hk-splash-deco{position:absolute;font-size:30px;opacity:.9;animation:hkFloat 3s ease-in-out infinite;pointer-events:none}
+@keyframes hkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.hk-splash-title{font-size:clamp(24px,6vw,38px);font-weight:900;background:linear-gradient(90deg,#fbbf24,#fff,#fbbf24);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:hkShine 3s linear infinite;position:relative;z-index:2}
+@keyframes hkShine{from{background-position:200% 0}to{background-position:-200% 0}}
+.hk-splash-sub{color:#9aa4b2;font-size:14px;margin:8px 0 18px;position:relative;z-index:2}
+.hk-splash-bar{width:min(300px,80vw);height:6px;border-radius:999px;background:#232f42;overflow:hidden;position:relative;z-index:2}
+.hk-splash-fill{height:100%;width:0;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:999px;transition:width .3s ease}
+.hk-splash-count{margin-top:14px;font-size:13px;color:#fde68a;font-weight:700;position:relative;z-index:2}
+.hk-splash-tap{position:absolute;bottom:16px;font-size:11px;color:#9aa4b2;opacity:.7}
+#hkWelcome{position:fixed;inset:0;background:rgba(8,12,22,.94);z-index:9998;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
+#hkWelcome.open{display:flex}
+.hk-welcome-card{background:linear-gradient(135deg,#1a2332,#232f42);border:1px solid #fbbf24;border-radius:20px;padding:28px;max-width:480px;width:100%;text-align:center;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 40px rgba(251,191,36,.3)}
+.hk-wc-brand{font-size:11px;letter-spacing:4px;color:#fbbf24;font-weight:800;text-transform:uppercase;margin-bottom:6px}
+.hk-wc-title{font-size:22px;font-weight:900;color:#e8eaed;margin-bottom:4px}
+.hk-wc-sub{font-size:13px;color:#9aa4b2;font-style:italic;margin-bottom:16px}
+.hk-wc-text{font-size:14px;line-height:1.6;color:#e8eaed;text-align:left;margin-bottom:14px}
+.hk-wc-list{text-align:left;font-size:13px;line-height:1.8;color:#e8eaed;margin-bottom:16px}
+.hk-wc-btn{width:100%;padding:14px;border:none;border-radius:12px;background:#fbbf24;color:#0f1419;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(251,191,36,.35)}
+.hk-wc-skip{margin-top:12px;background:none;border:none;color:#9aa4b2;font-size:12px;cursor:pointer}
+.hk-wc-skip:hover{color:#e8eaed}
+.hk-confetti{position:fixed;width:8px;height:8px;z-index:6000;pointer-events:none;animation:hkConf 1.1s linear forwards}
+@keyframes hkConf{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+#hkToast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:rgba(10,14,26,.9);border:1px solid #fbbf24;color:#fde68a;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:6100;opacity:0;transition:opacity .25s ease;pointer-events:none;max-width:90vw}
+#hkToast.show{opacity:1}
+/* Футер с копирайтом */
+.site-footer{text-align:center;padding:20px 16px;color:var(--muted);font-size:12px;margin-top:20px;border-top:1px solid var(--border)}
+.site-footer a{color:var(--green);text-decoration:none}
+.site-footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🚌</div>
+      <div>
+        <h1>Автобусы ЕКБ — Бортовой журнал</h1>
+        <p>Символы: + (1), ! (3), * (9), - (-1) • 2 плюса = 1 приезд</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="rank-badge" id="rankBadge" title="Мой профиль"><div class="rank-title" id="rankTitle">Новичок</div><div class="rank-progress" id="rankProgress">0 / 10</div></div>
+      <button class="btn-settings" id="btnSettings" title="Настройки">⚙️</button>
+      <button class="btn-sound" id="btnSound" title="Звук">🔔</button>
+      <button id="btnExportTxt">📄 TXT</button>
+      <button id="btnExportJson">💾 JSON</button>
+      <button class="btn-trash" id="btnOpenTrash">🗑️ <span id="trashCount">0</span></button>
+      <button class="btn-danger" id="btnClearAll">Очистить всё</button>
+    </div>
+  </header>
+
+  <div class="quick-add-card">
+    <div class="card-title"><span>⚡ Записать плюсы (например: 345, *!+345 или -345)</span></div>
+    <div class="quick-row">
+      <input type="text" id="busInput" placeholder="Бортовой номер (345, *!+345, -345)">
+      <div class="quick-btns">
+        <button class="btn-primary" id="btnAdd1">+1 (+)</button>
+        <button id="btnAdd3">+3 (!)</button>
+        <button id="btnAdd9">+9 (*)</button>
+        <button class="btn-sub" id="btnSub1">-1 (-)</button>
+      </div>
+    </div>
+    <div class="recent-buses-chips" id="recentBusesChips"></div>
+    <div class="extra-fields">
+      <input type="text" id="carrierInput" list="carrierSuggestions" placeholder="Перевозчик...">
+      <datalist id="carrierSuggestions"></datalist>
+      <input type="text" id="routeInput" placeholder="Маршрут (напр. 050)">
+      <input type="text" id="stopInput" list="stopSuggestions" placeholder="Остановка (необяз.)">
+      <datalist id="stopSuggestions"></datalist>
+      <input type="text" id="noteInput" placeholder="Заметка / модель">
+    </div>
+    <div class="carrier-chips" id="carrierChips"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>📋 Журнал приездов</span><button id="btnCopyDay" style="font-size:12px;padding:6px 10px;">📋 Копировать день</button></div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 Поиск по борту, перевозчику, маршруту...">
+      <select id="carrierFilterSelect"><option value="ALL">Все перевозчики</option></select>
+      <select id="sortSelect">
+        <option value="count_desc">🔥 По частоте (чаще → реже)</option>
+        <option value="count_asc">❄️ По частоте (реже → чаще)</option>
+        <option value="recent">🕒 Сначала недавние</option>
+        <option value="carrier">🏢 По перевозчику</option>
+        <option value="number">🔢 По номеру</option>
+      </select>
+    </div>
+    <div id="busList" class="bus-list"></div>
+  </div>
+
+  <div class="bus-of-day-card" id="busOfDayCard">
+    <div><div class="bus-of-day-label">🏆 Борт дня</div><div class="bus-of-day-value" id="busOfDayValue">—</div><div style="font-size:11px;color:var(--muted);margin-top:2px;" id="busOfDaySub">пока никто не приехал</div></div>
+    <div style="text-align:right;"><div style="font-size:11px;color:var(--muted);">Сегодня</div><div style="font-size:16px;font-weight:800;color:var(--green);" id="todayArrivals">0</div></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val" id="statUnique">0</div><div class="stat-label">Уникальных бортов</div></div>
+    <div class="stat-card"><div class="stat-val" id="statTotal">0</div><div class="stat-label" id="statTotalLabel">Всего приездов</div></div>
+    <div class="stat-card"><div class="stat-val" id="statCarriers">0</div><div class="stat-label">Перевозчиков</div></div>
+    <div class="stat-card"><div class="stat-val" id="statTop">—</div><div class="stat-label">Самый частый борт</div></div>
+  </div>
+
+  <div class="streak-card">
+    <div><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">🔥 Охотничья серия</div><div class="streak-val" id="streakValue">0 дней</div></div>
+    <div style="text-align:right;"><div class="streak-record" id="streakRecord">Рекорд: 0 дней</div></div>
+  </div>
+
+  <div class="goal-card">
+    <div class="goal-row">
+      <div><div style="font-size:15px;font-weight:700;cursor:pointer;" id="goalTitle">🎯 Цель: 10 приездов за 7 дней</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">за последние 7 дней • клик для изменения</div></div>
+      <div id="goalStatus" style="font-size:12px;color:var(--green);font-weight:700;"></div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="goalProgressBar" style="width:0%"></div></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:right;" id="goalText">0 / 10 приездов</div>
+  </div>
+
+  <div class="card"><div class="card-title"><span>📊 График за последние 7 дней</span></div><div class="chart-wrap" id="weekChart"></div></div>
+
+  <div class="card">
+    <div class="card-title"><span>📅 Календарь охотника</span><span id="heatmapYear" style="font-size:12px;color:var(--muted);"></span></div>
+    <div class="heatmap-wrap"><div class="heatmap" id="heatmap"></div></div>
+    <div class="heatmap-legend">
+      <span>Меньше</span>
+      <div class="heatmap-cell"></div><div class="heatmap-cell l1"></div><div class="heatmap-cell l2"></div><div class="heatmap-cell l3"></div><div class="heatmap-cell l4"></div>
+      <span>Больше</span>
+    </div>
+  </div>
+
+  <div class="card"><div class="card-title"><span>🏅 Топ-5 бортов</span></div><div class="top-list" id="top5List"></div></div>
+
+  <div class="card"><div class="card-title"><span>🛣️ Топ маршрутов</span></div><div class="top-list" id="topRoutesList"></div></div>
+
+  <div class="card">
+    <div class="card-title"><span>💎 Редкие номера</span><span id="rareCounter" style="font-size:12px;color:var(--muted);">0 найдено</span></div>
+    <div id="rareCollection" class="rare-collection"></div>
+  </div>
+
+  <div class="card"><div class="card-title"><span>🏢 Перевозчики</span></div><div class="carrier-list" id="carrierList"></div></div>
+
+  <div class="card aux-card">
+    <div class="card-title"><span>🏆 Ачивки</span><span id="achievementCounter" style="font-size:12px;color:var(--muted);">0 / 0</span></div>
+    <div class="achievements-grid" id="achievementsGrid"></div>
+  </div>
+
+  <div class="card aux-card">
+    <div class="card-title"><span>📂 Загрузить список</span><span style="font-size:12px;color:var(--muted);">Формат: *!+- 345 | Перевозчик | Маршрут | Остановка | Заметка</span></div>
+    <textarea id="importText" placeholder="Вставьте список бортов..."></textarea>
+    <div class="import-actions">
+      <input type="file" id="txtFileInput" accept=".txt,.json" style="display:none;">
+      <button id="btnChooseFile">📁 Файл</button>
+      <button class="btn-primary" id="btnImportAppend">➕ Добавить</button>
+      <button id="btnImportMerge">🔀 Объединить</button>
+      <button class="btn-danger" id="btnImportReplace">🔄 Заменить</button>
+    </div>
+  </div>
+
+  <!-- Футер с копирайтом -->
+  <footer class="site-footer">
+    © 2026 Трекер автобусов ЕКБ. Все права защищены.<br>
+    Разработка: <a href="mailto:mironkaschin@yandex.ru">mironkaschin@yandex.ru</a>
+  </footer>
+</div>
+
+<div class="heatmap-tooltip" id="heatmapTooltip"></div>
+<div class="photo-viewer" id="photoViewer"><button class="photo-viewer-close" id="photoViewerClose">✕</button><img id="photoViewerImg" src="" alt=""></div>
+
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title" id="editModalTitle">✏️ Редактировать борт</div><button id="btnCloseEditTop">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Номер борта</label><input type="text" id="editNumberInput"></div>
+      <div class="form-group"><label>Количество плюсов (можно отрицательное)</label><input type="number" id="editCountInput"><div class="form-hint" id="editCountHint"></div></div>
+      <div class="form-group"><label>Перевозчик</label><input type="text" id="editCarrierInput" list="carrierSuggestions"></div>
+      <div class="form-group"><label>Маршрут</label><input type="text" id="editRouteInput"></div>
+      <div class="form-group"><label>Остановка</label><input type="text" id="editStopInput" list="stopSuggestions"></div>
+      <div class="form-group"><label>Заметка / модель</label><input type="text" id="editNoteInput"></div>
+      <div class="form-group">
+        <label>📸 Фотографии (до 5 шт.)</label>
+        <div class="photo-upload-area" id="photoUploadArea"><div>📷 Нажмите или перетащите фото</div><input type="file" id="photoInput" accept="image/*" multiple></div>
+        <div class="photo-grid" id="editPhotoGrid"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button id="btnCancelEdit">Отмена</button><button class="btn-primary" id="btnSaveEdit">💾 Сохранить</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmModal"><div class="modal-box"><div class="modal-header"><div class="modal-title" id="confirmTitle">Подтверждение</div></div><div class="modal-body" id="confirmMessage"></div><div class="modal-footer"><button id="btnCancelDelete">Отмена</button><button class="btn-danger" id="btnConfirmDelete">Подтвердить</button></div></div></div>
+<div class="modal-backdrop" id="trashModal"><div class="modal-box"><div class="modal-header"><div class="modal-title">🗑️ Корзина (24 часа)</div><button id="btnCloseTrash">✕</button></div><div class="modal-body" id="trashListContainer"></div><div class="modal-footer"><button class="btn-danger" id="btnEmptyTrashNow">Очистить навсегда</button><button class="btn-primary" id="btnCloseTrashBottom">Закрыть</button></div></div></div>
+<div class="modal-backdrop" id="profileModal"><div class="modal-box"><div class="modal-header"><div class="modal-title">👤 Мой профиль</div><button id="btnCloseProfile">✕</button></div><div class="modal-body" id="profileBody"></div><div class="modal-footer"><button class="btn-primary" id="btnCloseProfileBottom">Закрыть</button></div></div></div>
+<div class="modal-backdrop" id="busHistoryModal"><div class="modal-box"><div class="modal-header"><div class="modal-title" id="busHistoryTitle">📜 История борта</div><button id="btnCloseBusHistory">✕</button></div><div class="modal-body" id="busHistoryBody"></div><div class="modal-footer"><button class="btn-primary" id="btnCloseBusHistoryBottom">Закрыть</button></div></div></div>
+<div class="modal-backdrop" id="goalModal">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">🎯 Выбрать цель</div><button id="btnCloseGoal">✕</button></div>
+    <div class="modal-body">
+      <div class="goal-presets" id="goalPresets">
+        <button class="goal-preset" data-goal="10,7">🎯 10 приездов за 7 дней</button>
+        <button class="goal-preset" data-goal="30,30">🎯 30 приездов за 30 дней</button>
+        <button class="goal-preset" data-goal="50,14">🎯 50 приездов за 14 дней</button>
+        <button class="goal-preset" data-goal="custom">✏️ Своя цель...</button>
+      </div>
+      <div id="customGoalBlock" style="display:none;"><div style="display:flex;gap:8px;align-items:center;margin-top:12px;"><input type="number" id="customGoalArrivals" placeholder="Приездов" min="1"><input type="number" id="customGoalDays" placeholder="Дней" min="1"></div></div>
+    </div>
+    <div class="modal-footer"><button id="btnCancelGoal">Отмена</button><button class="btn-primary" id="btnSaveGoal">💾 Сохранить</button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="restoreChoiceModal"><div class="modal-box"><div class="modal-header"><div class="modal-title">⚠️ Конфликт восстановления</div><button id="btnCloseRestoreChoice">✕</button></div><div class="modal-body" id="restoreChoiceBody"></div><div class="modal-footer"><button id="btnRestoreCancel">Отмена</button><button id="btnRestoreReplace" class="btn-danger">Заменить</button><button id="btnRestoreMerge" class="btn-primary">Объединить</button></div></div></div>
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">⚙️ Настройки</div><button id="btnCloseSettings">✕</button></div>
+    <div class="modal-body" id="settingsBody">
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">🔔 Звук</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;">
+          <div style="font-size:13px;">Звуковой сигнал при записи</div>
+          <div style="display:flex;gap:4px;"><button id="sndOn" style="padding:5px 10px;font-size:11px;">Вкл</button><button id="sndOff" style="padding:5px 10px;font-size:11px;">Выкл</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn-primary" id="btnCloseSettingsBottom">Готово</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// © 2026 Miron K. All rights reserved.
+document.addEventListener('DOMContentLoaded',function(){
+'use strict';
+const STORAGE_KEY='ekb_bus_tracker_v18_data',BACKUP_KEY='ekb_bus_tracker_v18_backup',TRASH_KEY='ekb_bus_tracker_v18_trash',TRASH_BACKUP_KEY='ekb_bus_tracker_v18_trash_backup',SETTINGS_KEY='ekb_bus_tracker_v18_settings';
+const TWENTY_FOUR_HOURS=24*60*60*1000,MAX_HISTORY_PER_BUS=200,MAX_PHOTOS_PER_BUS=5,MAX_PHOTO_SIZE_KB=300;
+const DEFAULT_CARRIERS=['ЕМУП Гортранс (АП-6)','ЕМУП Гортранс (АП-2)','ООО Авто-Ном','ООО Декар-Бас','ООО Форт-Транс','ООО Уралтрансгрупп','ООО Пегас','ООО Сакс'];
+const DEFAULT_STOPS=['пл. 1905 года','УРФУ','Ж/д вокзал','Ботаника','Уралмаш','Эльмаш','Сортировка','ВИЗ','Центральный рынок','Кольцо Компрессор'];
+const RANKS=[{min:0,title:'Новичок',next:10},{min:10,title:'Проводник',next:30},{min:30,title:'Инспектор',next:60},{min:60,title:'Мастер маршрутов',next:100},{min:100,title:'Легенда ЕКБ',next:null}];
+const ACHIEVEMENTS=[
+  {id:'first',icon:'🌱',name:'Первый зелёный',check:s=>s.totalArrivals>=1},
+  {id:'ten',icon:'🔟',name:'Десятка',check:s=>s.uniqueBuses>=10},
+  {id:'collector',icon:'🎒',name:'Собиратель',check:s=>s.maxCarriersInDay>=3},
+  {id:'week',icon:'🔥',name:'Неделя охоты',check:s=>s.maxStreak>=7},
+  {id:'hundred',icon:'💯',name:'Сотня',check:s=>s.totalArrivals>=100},
+  {id:'rare',icon:'🦄',name:'Редкий зверь',check:s=>s.hasRoundHundred},
+  {id:'five',icon:'🖐️',name:'Пятёрка',check:s=>s.uniqueBuses>=5},
+  {id:'thirty',icon:'🌟',name:'Тридцатка',check:s=>s.totalArrivals>=30},
+  {id:'palindrome',icon:'🔮',name:'Палиндром',check:s=>s.hasPalindrome>=1},
+  {id:'photographer',icon:'📸',name:'Фотограф',check:s=>s.totalPhotos>=5}
+];
+
+let buses=[],trash=[],settings={soundEnabled:true,goalArrivals:10,goalDays:7,seenHundredGift:false,unlockedAchievements:[]};
+let pendingDeleteAction=null,editingBusId=null,audioCtx=null,currentGoalPreset='10,7',pendingRestoreItem=null;
+let lastBusOfDayDate=null;
+
+function escapeHtml(s){if(s===null||s===undefined)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
+function pluralArr(n){n=Math.abs(Math.floor(n));const m100=n%100,m10=n%10;if(m100>=11&&m100<=14)return 'приездов';if(m10===1)return 'приезд';if(m10>=2&&m10<=4)return 'приезда';return 'приездов'}
+function pluralPlus(n){n=Math.abs(Math.floor(n));const m100=n%100,m10=n%10;if(m100>=11&&m100<=14)return 'плюсов';if(m10===1)return 'плюс';if(m10>=2&&m10<=4)return 'плюса';return 'плюсов'}
+function pluralBus(n){n=Math.abs(Math.floor(n));const m100=n%100,m10=n%10;if(m100>=11&&m100<=14)return 'бортов';if(m10===1)return 'борт';if(m10>=2&&m10<=4)return 'борта';return 'бортов'}
+function pluralDay(n){n=Math.abs(Math.floor(n));const m100=n%100,m10=n%10;if(m100>=11&&m100<=14)return 'дней';if(m10===1)return 'день';if(m10>=2&&m10<=4)return 'дня';return 'дней'}
+function pluralPhoto(n){return 'фото'}
+function plusesToArrivals(p){return Math.floor(p/2)}
+function getRemainder(p){return((p%2)+2)%2}
+function countToSymbols(n){
+  if(n===0)return '0';
+  if(n<0)return '(-'+(-n)+')';
+  n=Math.max(1,parseInt(n,10)||1);
+  const s=Math.floor(n/9);let r=n%9;const b=Math.floor(r/3);r%=3;
+  return '*'.repeat(s)+'!'.repeat(b)+'+'.repeat(r);
+}
+function showToast(msg,isAch){const el=document.getElementById('toast');el.textContent=msg;el.classList.toggle('achievement',!!isAch);el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
+function playPing(){if(!settings.soundEnabled)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.25,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.12);o.start();o.stop(audioCtx.currentTime+.12)}catch(e){}}
+function startOfDay(ts){const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()}
+
+function classifyBusNumber(numStr){
+  const clean=(numStr||'').replace(/\D/g,'');
+  if(!clean||clean.length<2)return [];
+  const cats=[];const num=parseInt(clean,10);
+  if(clean===clean.split('').reverse().join('')&&clean.length>=2)cats.push({id:'palindrome',label:'🔮 Палиндром',cls:'rare-palindrome'});
+  if(num>0&&num%100===0)cats.push({id:'round',label:'💎 Круглый',cls:'rare-round'});
+  if(clean.length>=2&&new Set(clean.split('')).size===1)cats.push({id:'repeat',label:'✨ Повтор',cls:'rare-repeat'});
+  if(num>=1900&&num<=2099)cats.push({id:'year',label:'📅 Год',cls:'rare-year'});
+  if(num===2026)cats.push({id:'special',label:'🎄 2026',cls:'rare-special'});
+  return cats;
+}
+function renderRareBadges(numStr){
+  const cats=classifyBusNumber(numStr);
+  if(cats.length===0)return '';
+  return cats.map(c=>'<span class="rare-badge '+c.cls+'" title="'+c.label+'">'+c.label+'</span>').join('');
+}
+
+function compressImage(file,maxSizeKb,cb){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas');
+      let w=img.width,h=img.height;const maxDim=800;
+      if(w>maxDim||h>maxDim){if(w>h){h=Math.round(h*maxDim/w);w=maxDim}else{w=Math.round(w*maxDim/h);h=maxDim}}
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,w,h);
+      let quality=0.8;let dataUrl=canvas.toDataURL('image/jpeg',quality);
+      while(dataUrl.length/1024>maxSizeKb&&quality>0.3){quality-=0.1;dataUrl=canvas.toDataURL('image/jpeg',quality)}
+      cb(dataUrl);
+    };
+    img.onerror=function(){cb(null)};img.src=e.target.result;
+  };
+  reader.onerror=function(){cb(null)};reader.readAsDataURL(file);
+}
+
+function loadState(){
+  try{let s=localStorage.getItem(STORAGE_KEY)||localStorage.getItem(BACKUP_KEY);if(!s)s=localStorage.getItem('ekb_bus_tracker_v17_data');if(s){const p=JSON.parse(s);if(Array.isArray(p))buses=p.map(normalizeBus).filter(b=>b.number)}}catch(e){buses=[]}
+  try{let t=localStorage.getItem(TRASH_KEY)||localStorage.getItem(TRASH_BACKUP_KEY);if(!t)t=localStorage.getItem('ekb_bus_tracker_v17_trash');if(t){const p=JSON.parse(t);if(Array.isArray(p))trash=p}}catch(e){trash=[]}
+  try{const st=localStorage.getItem(SETTINGS_KEY);if(st){const p=JSON.parse(st);settings={...settings,...p}}}catch(e){}
+  cleanupExpiredTrash();updateSoundButton();
+}
+function normalizeBus(b){return{id:b.id||('bus_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),number:b.number||'',count:typeof b.count==='number'?b.count:0,carrier:b.carrier||'',route:b.route||'',note:b.note||'',stop:b.stop||'',updatedAt:b.updatedAt||Date.now(),history:Array.isArray(b.history)?b.history:[],photos:Array.isArray(b.photos)?b.photos:[]}}
+function saveState(){try{const bd=JSON.stringify(buses),td=JSON.stringify(trash),sd=JSON.stringify(settings);localStorage.setItem(STORAGE_KEY,bd);localStorage.setItem(BACKUP_KEY,bd);localStorage.setItem(TRASH_KEY,td);localStorage.setItem(TRASH_BACKUP_KEY,td);localStorage.setItem(SETTINGS_KEY,sd)}catch(e){showToast('Ошибка сохранения! Возможно, переполнен лимит фото.')}}
+function cleanupExpiredTrash(){const now=Date.now();const before=trash.length;trash=trash.filter(i=>(now-i.deletedAt)<TWENTY_FOUR_HOURS);if(trash.length!==before)saveState()}
+function getTotalTrashCount(){let t=0;for(let i=0;i<trash.length;i++)if(trash[i]&&Array.isArray(trash[i].items))t+=trash[i].items.length;return t}
+
+function parseEntryLine(raw,defaultAdd){
+  if(defaultAdd===undefined)defaultAdd=1;
+  const line=(raw||'').trim();if(!line)return null;
+  let main=line,carrier='',route='',note='',stop='';
+  if(line.indexOf('|')!==-1){
+    const parts=line.split('|').map(p=>p.trim());
+    main=parts[0];
+    carrier=(parts[1]&&parts[1]!=='-')?parts[1]:'';
+    route=(parts[2]&&parts[2]!=='-')?parts[2]:'';
+    if(parts.length===4){note=(parts[3]&&parts[3]!=='-')?parts[3]:''}
+    else if(parts.length>=5){stop=(parts[3]&&parts[3]!=='-')?parts[3]:'';note=(parts[4]&&parts[4]!=='-')?parts[4]:''}
+  }
+  main=main.trim();
+  const negMatch=main.match(/^\(-(\d+)\)\s*(.*)$/);
+  if(negMatch){
+    const count=-parseInt(negMatch[1],10);
+    const rest=negMatch[2].trim();
+    if(!rest)return null;
+    const number=rest.replace(/\s+/g,' ').toUpperCase();
+    return{number,count,carrier,route,note,stop};
+  }
+  let i=0,symbolSum=0;
+  while(i<main.length){
+    const ch=main[i];
+    if(ch==='*'){symbolSum+=9;i++}
+    else if(ch==='!'){symbolSum+=3;i++}
+    else if(ch==='+'){symbolSum+=1;i++}
+    else if(ch==='-'){symbolSum-=1;i++}
+    else if(ch===' '){i++}
+    else break;
+  }
+  let rest=main.slice(i);
+  const trailMatch=rest.match(/^(.*?)([*!+\-\s]*)$/);
+  let numberPart=trailMatch?trailMatch[1].trim():rest.trim();
+  const trail=trailMatch?trailMatch[2]:'';
+  for(const ch of trail){
+    if(ch==='*')symbolSum+=9;
+    else if(ch==='!')symbolSum+=3;
+    else if(ch==='+')symbolSum+=1;
+    else if(ch==='-')symbolSum-=1;
+  }
+  if(!numberPart)return null;
+  const number=numberPart.replace(/\s+/g,' ').toUpperCase();
+  const count=symbolSum!==0?symbolSum:defaultAdd;
+  return{number,count,carrier,route,note,stop}
+}
+
+function computeStats(){
+  const now=Date.now(),todayStart=startOfDay(now);
+  const totalPluses=buses.reduce((a,b)=>a+(b.count||0),0);
+  const totalArrivals=plusesToArrivals(totalPluses);
+  const uniqueBuses=buses.length;
+  const carriersSet={};
+  for(let i=0;i<buses.length;i++){const c=buses[i].carrier;if(c&&c.trim())carriersSet[c]=true}
+  const carriersCount=Object.keys(carriersSet).length;
+  let topBus=null;
+  for(let i=0;i<buses.length;i++){const b=buses[i];if(!topBus){topBus=b;continue}const bA=plusesToArrivals(b.count),tA=plusesToArrivals(topBus.count);if(bA>tA)topBus=b;else if(bA===tA&&b.count>topBus.count)topBus=b;else if(bA===tA&&b.count===topBus.count&&b.updatedAt>topBus.updatedAt)topBus=b}
+  let busOfDay=null,busOfDayArr=0,todayArrivals=0;
+  const todayCounts={};
+  for(let i=0;i<buses.length;i++){const b=buses[i];if(!b.history)continue;for(let j=0;j<b.history.length;j++){const h=b.history[j];if(h.date>=todayStart){if(!todayCounts[b.number])todayCounts[b.number]={bus:b,pluses:0};todayCounts[b.number].pluses+=h.count}}}
+  for(const num in todayCounts){const arr=plusesToArrivals(todayCounts[num].pluses);todayArrivals+=arr;if(arr>=1&&(arr>busOfDayArr||(arr===busOfDayArr&&todayCounts[num].pluses>(busOfDay?busOfDay.plusesToday:0)))){busOfDayArr=arr;busOfDay={number:num,arrivals:arr,plusesToday:todayCounts[num].pluses}}}
+  const streak=computeStreak();
+  const dayMap={};
+  for(let i=0;i<buses.length;i++){const b=buses[i];if(!b.history)continue;for(let j=0;j<b.history.length;j++){const d=startOfDay(b.history[j].date);if(!dayMap[d])dayMap[d]={};if(b.carrier&&b.carrier.trim())dayMap[d][b.carrier]=true}}
+  let maxCarriersInDay=0;
+  for(const d in dayMap){const n=Object.keys(dayMap[d]).length;if(n>maxCarriersInDay)maxCarriersInDay=n}
+  let hasRoundHundred=false,hasPalindrome=0,totalPhotos=0;
+  for(let i=0;i<buses.length;i++){
+    const num=parseInt(buses[i].number.replace(/\D/g,''),10);
+    if(!isNaN(num)&&num>0&&num%100===0)hasRoundHundred=true;
+    const cats=classifyBusNumber(buses[i].number);
+    if(cats.some(c=>c.id==='palindrome'))hasPalindrome++;
+    totalPhotos+=(buses[i].photos?buses[i].photos.length:0);
+  }
+  let firstDate=null;
+  for(let i=0;i<buses.length;i++){if(buses[i].history){for(let j=0;j<buses[i].history.length;j++){if(!firstDate||buses[i].history[j].date<firstDate)firstDate=buses[i].history[j].date}}}
+  return{totalPluses,totalArrivals,uniqueBuses,carriersCount,topBus,busOfDay,todayArrivals,streak,maxCarriersInDay,hasRoundHundred,hasPalindrome,firstDate,maxStreak:streak.record,totalPhotos}
+}
+function computeStreak(){
+  const daysWithArrivals={};
+  for(let i=0;i<buses.length;i++){if(!buses[i].history)continue;for(let j=0;j<buses[i].history.length;j++){if(buses[i].history[j].count>0)daysWithArrivals[startOfDay(buses[i].history[j].date)]=true}}
+  let streak=0;const today=startOfDay(Date.now());let d=today;
+  while(daysWithArrivals[d]){streak++;d-=86400000}
+  const allDays=Object.keys(daysWithArrivals).map(Number).sort((a,b)=>a-b);
+  let record=0,current=0,prev=null;
+  for(let i=0;i<allDays.length;i++){if(prev!==null&&allDays[i]-prev===86400000)current++;else current=1;if(current>record)record=current;prev=allDays[i]}
+  if(streak>record)record=streak;
+  return{current:streak,record}
+}
+function getRank(arrivals){let rank=RANKS[0];for(let i=0;i<RANKS.length;i++){if(arrivals>=RANKS[i].min)rank=RANKS[i]}return rank}
+function checkAchievements(stats){
+  const prev=settings.unlockedAchievements||[];const now=[];
+  for(let i=0;i<ACHIEVEMENTS.length;i++){if(ACHIEVEMENTS[i].check(stats))now.push(ACHIEVEMENTS[i].id)}
+  settings.unlockedAchievements=now;let hasNew=false;
+  for(let i=0;i<now.length;i++){if(prev.indexOf(now[i])===-1){const a=ACHIEVEMENTS.find(x=>x.id===now[i]);if(a){showToast('🎉 Новая ачивка: '+a.name,true);hasNew=true}}}
+  if(hasNew)saveState();
+  if(stats.totalArrivals>=100&&!settings.seenHundredGift){settings.seenHundredGift=true;saveState();showHundredGift()}
+}
+
+function trimHistory(h){return Array.isArray(h)&&h.length>MAX_HISTORY_PER_BUS?h.slice(-MAX_HISTORY_PER_BUS):h}
+function buildAddToast(num,old,added){
+  const nw=old+added;
+  if(old===0){return 'Записано: '+num+' ('+added+' '+pluralPlus(added)+', итого '+nw+')'}
+  else{return 'Борт '+num+': '+added+' '+pluralPlus(added)+', теперь '+nw+' '+pluralPlus(nw)}
+}
+function addOrUpdateBus(number,addCount,route,note,carrier,stop,silent){
+  const cleanNum=(number||'').trim().toUpperCase();if(!cleanNum)return;
+  const safeCount=parseInt(addCount,10);
+  if(isNaN(safeCount)||safeCount===0)return;
+  const existing=buses.find(b=>b.number===cleanNum);const now=Date.now();
+  if(existing){
+    const old=existing.count;existing.count+=safeCount;existing.updatedAt=now;
+    if(!existing.history)existing.history=[];
+    existing.history.push({date:now,count:safeCount,carrier:carrier||existing.carrier,route:route||existing.route,note:note||existing.note,stop:stop||existing.stop});
+    existing.history=trimHistory(existing.history);
+    if(carrier&&carrier.trim())existing.carrier=carrier.trim();
+    if(route&&route.trim())existing.route=route.trim();
+    if(note&&note.trim())existing.note=note.trim();
+    if(stop&&stop.trim())existing.stop=stop.trim();
+    if(!silent)showToast(buildAddToast(cleanNum,old,safeCount));
+  }else{
+    buses.unshift({id:'bus_'+now+'_'+Math.random().toString(36).slice(2,7),number:cleanNum,count:safeCount,carrier:carrier?carrier.trim():'',route:route?route.trim():'',note:note?note.trim():'',stop:stop?stop.trim():'',updatedAt:now,history:[{date:now,count:safeCount,carrier:carrier||'',route:route||'',note:note||'',stop:stop||''}],photos:[]});
+    if(!silent)showToast(buildAddToast(cleanNum,0,safeCount));
+  }
+  playPing();saveState();render();
+  if(cleanNum==='2026')showToast('🎄 Круглый номер — новый год на борту!');
+}
+function handleQuickAdd(inc){
+  const inputEl=document.getElementById('busInput');
+  const parsed=parseEntryLine(inputEl.value,inc);
+  if(!parsed){showToast('Введите бортовой номер');inputEl.focus();return}
+  const cC=document.getElementById('carrierInput').value.trim()||parsed.carrier||'';
+  const cR=document.getElementById('routeInput').value.trim()||parsed.route||'';
+  const cN=document.getElementById('noteInput').value.trim()||parsed.note||'';
+  const cS=document.getElementById('stopInput').value.trim()||parsed.stop||'';
+  addOrUpdateBus(parsed.number,parsed.count,cR,cN,cC,cS);
+  inputEl.value='';inputEl.focus();
+}
+
+function openEditModal(busId){
+  const t=buses.find(b=>b.id===busId);if(!t)return;
+  editingBusId=busId;
+  document.getElementById('editModalTitle').textContent='✏️ Борт № '+t.number;
+  document.getElementById('editNumberInput').value=t.number;
+  document.getElementById('editCountInput').value=t.count;
+  document.getElementById('editCarrierInput').value=t.carrier||'';
+  document.getElementById('editRouteInput').value=t.route||'';
+  document.getElementById('editStopInput').value=t.stop||'';
+  document.getElementById('editNoteInput').value=t.note||'';
+  updateEditHint();renderEditPhotos();
+  document.getElementById('editModal').classList.add('open');
+}
+function updateEditHint(){
+  const v=parseInt(document.getElementById('editCountInput').value,10);
+  const h=document.getElementById('editCountHint');
+  if(isNaN(v)){h.textContent='';return}
+  const a=plusesToArrivals(v);
+  if(v<0){h.textContent='Отрицательное: '+a+' '+pluralArr(Math.abs(a))+'.'}
+  else{h.textContent='Итого: '+a+' '+pluralArr(a)+'.'}
+}
+
+function renderEditPhotos(){
+  const t=buses.find(b=>b.id===editingBusId);
+  const grid=document.getElementById('editPhotoGrid');
+  if(!t||!grid){if(grid)grid.innerHTML='';return}
+  const photos=t.photos||[];
+  if(photos.length===0){grid.innerHTML='';return}
+  grid.innerHTML=photos.map((p,i)=>'<div class="photo-thumb"><img src="'+p+'" alt="Фото '+(i+1)+'"><button class="photo-thumb-del" data-del-idx="'+i+'" title="Удалить">✕</button></div>').join('');
+  grid.querySelectorAll('[data-del-idx]').forEach(btn=>{
+    btn.addEventListener('click',function(e){
+      e.stopPropagation();const idx=parseInt(this.getAttribute('data-del-idx'),10);
+      t.photos.splice(idx,1);saveState();renderEditPhotos();
+    });
+  });
+}
+
+function openBusHistoryModal(busId){
+  const t=buses.find(b=>b.id===busId);if(!t)return;
+  document.getElementById('busHistoryTitle').textContent='📜 Борт № '+t.number;
+  const body=document.getElementById('busHistoryBody');
+  let html='<div style="margin-bottom:10px;"><strong>Всего:</strong> '+t.count+' '+pluralPlus(t.count)+' • '+plusesToArrivals(t.count)+' '+pluralArr(Math.abs(plusesToArrivals(t.count)))+'</div>';
+  const rareBadges=renderRareBadges(t.number);
+  if(rareBadges)html+='<div style="margin-bottom:10px;">'+rareBadges+'</div>';
+  if(t.carrier)html+='<div><strong>Перевозчик:</strong> '+escapeHtml(t.carrier)+'</div>';
+  if(t.route)html+='<div><strong>Маршрут:</strong> '+escapeHtml(t.route)+'</div>';
+  if(t.stop)html+='<div><strong>Остановка:</strong> '+escapeHtml(t.stop)+'</div>';
+  if(t.note)html+='<div><strong>Заметка:</strong> '+escapeHtml(t.note)+'</div>';
+  const photos=t.photos||[];
+  if(photos.length>0){
+    html+='<div style="margin-top:12px;"><strong>📸 Фотографии ('+photos.length+')</strong></div>';
+    html+='<div class="photo-grid">';
+    for(let i=0;i<photos.length;i++){html+='<div class="photo-thumb" data-view-idx="'+i+'"><img src="'+photos[i]+'" alt="Фото '+(i+1)+'"></div>'}
+    html+='</div>';
+  }
+  html+='<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px;"><strong>История записей:</strong></div>';
+  if(t.history&&t.history.length>0){
+    const sorted=t.history.slice().sort((a,b)=>b.date-a.date);
+    for(let i=0;i<sorted.length;i++){
+      const h=sorted[i];const d=new Date(h.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const src=h.source==='edit'?' (правка)':'';
+      html+='<div class="history-row"><span>'+d+src+'</span><span>'+h.count+' '+pluralPlus(h.count)+'</span></div>';
+    }
+  }else{html+='<div style="color:var(--muted);font-size:12px;">Нет записей</div>'}
+  body.innerHTML=html;
+  body.querySelectorAll('[data-view-idx]').forEach(el=>{
+    el.addEventListener('click',function(){openPhotoViewer(photos[parseInt(this.getAttribute('data-view-idx'),10)])});
+  });
+  document.getElementById('busHistoryModal').classList.add('open');
+}
+
+function openPhotoViewer(src){document.getElementById('photoViewerImg').src=src;document.getElementById('photoViewer').classList.add('open')}
+document.getElementById('photoViewerClose').addEventListener('click',()=>document.getElementById('photoViewer').classList.remove('open'));
+document.getElementById('photoViewer').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});
+
+function openProfileModal(){
+  const s=computeStats();const rank=getRank(s.totalArrivals);const body=document.getElementById('profileBody');
+  let html='<div style="text-align:center;padding:14px;background:linear-gradient(135deg,rgba(251,191,36,0.1),transparent);border:1px solid rgba(251,191,36,0.3);border-radius:12px;margin-bottom:10px;"><div style="font-size:18px;font-weight:800;color:var(--amber);">'+rank.title+'</div>';
+  if(rank.next!==null)html+='<div style="font-size:12px;color:var(--muted);margin-top:4px;">'+s.totalArrivals+' / '+rank.next+' до следующего звания</div>';
+  else html+='<div style="font-size:12px;color:var(--muted);margin-top:4px;">Максимальное звание!</div>';
+  html+='</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.totalArrivals+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">'+pluralArr(Math.abs(s.totalArrivals))+' всего</div></div>';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.uniqueBuses+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">'+pluralBus(s.uniqueBuses)+'</div></div>';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.streak.current+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">серия дней</div></div>';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.streak.record+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">Рекорд серии</div></div>';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.hasPalindrome+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">Палиндромов</div></div>';
+  html+='<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:var(--green);">'+s.totalPhotos+'</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">'+pluralPhoto(s.totalPhotos)+'</div></div>';
+  html+='</div>';
+  if(s.firstDate)html+='<div style="margin-top:12px;font-size:12px;color:var(--muted);text-align:center;">Первый приезд: '+new Date(s.firstDate).toLocaleDateString('ru-RU')+'</div>';
+  const stopMap={};for(let i=0;i<buses.length;i++){const b=buses[i];if(b.history){for(let j=0;j<b.history.length;j++){const st=b.history[j].stop||b.stop;if(st&&st.trim())stopMap[st]=(stopMap[st]||0)+1}}}
+  const stopArr=Object.keys(stopMap).map(k=>({name:k,count:stopMap[k]})).sort((a,b)=>b.count-a.count).slice(0,3);
+  if(stopArr.length>0){html+='<div style="margin-top:14px;"><strong>📍 Мои места:</strong></div>';for(let i=0;i<stopArr.length;i++){html+='<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;"><span>'+escapeHtml(stopArr[i].name)+'</span><span style="color:var(--muted);">'+stopArr[i].count+'</span></div>'}}
+  body.innerHTML=html;
+  document.getElementById('profileModal').classList.add('open');
+}
+function openGoalModal(){currentGoalPreset=settings.goalArrivals+','+settings.goalDays;const presets=document.querySelectorAll('.goal-preset');for(let i=0;i<presets.length;i++){presets[i].classList.toggle('active',presets[i].getAttribute('data-goal')===currentGoalPreset)}document.getElementById('customGoalBlock').style.display=currentGoalPreset==='custom'?'block':'none';if(currentGoalPreset==='custom'){document.getElementById('customGoalArrivals').value=settings.goalArrivals;document.getElementById('customGoalDays').value=settings.goalDays}document.getElementById('goalModal').classList.add('open')}
+function openSettingsModal(){
+  var sndOn=document.getElementById('sndOn');var sndOff=document.getElementById('sndOff');
+  if(sndOn&&sndOff){
+    sndOn.className=settings.soundEnabled?'btn-primary':'';
+    sndOff.className=!settings.soundEnabled?'btn-primary':'';
+    sndOn.onclick=function(){settings.soundEnabled=true;saveState();renderSoundButton();openSettingsModal();};
+    sndOff.onclick=function(){settings.soundEnabled=false;saveState();renderSoundButton();openSettingsModal();};
+  }
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function renderSoundButton(){document.getElementById('btnSound').textContent=settings.soundEnabled?'🔔':'🔕'}
+function updateSoundButton(){renderSoundButton()}
+function renderWeeklyGoal(){
+  const now=Date.now();const windowStart=now-(settings.goalDays*24*60*60*1000);
+  let weeklyPluses=0;
+  for(let i=0;i<buses.length;i++){if(!buses[i].history)continue;for(let j=0;j<buses[i].history.length;j++){if(buses[i].history[j].date>=windowStart)weeklyPluses+=buses[i].history[j].count}}
+  const weeklyArrivals=plusesToArrivals(weeklyPluses);const goal=settings.goalArrivals;
+  const progress=Math.max(0,Math.min(100,(weeklyArrivals/goal)*100));
+  document.getElementById('goalProgressBar').style.width=progress+'%';
+  document.getElementById('goalText').textContent=weeklyArrivals+' / '+goal+' '+pluralArr(goal);
+  document.getElementById('goalTitle').textContent='🎯 Цель: '+goal+' '+pluralArr(goal)+' за '+settings.goalDays+' '+pluralDay(settings.goalDays);
+  document.getElementById('goalStatus').textContent=weeklyArrivals>=goal?'🎉 Цель выполнена!':'';
+}
+function renderBusOfDay(stats){
+  const todayStr=new Date().toDateString();
+  if(lastBusOfDayDate&&lastBusOfDayDate!==todayStr){stats=computeStats()}
+  lastBusOfDayDate=todayStr;
+  const v=document.getElementById('busOfDayValue');const s=document.getElementById('busOfDaySub');const ta=document.getElementById('todayArrivals');
+  if(stats.busOfDay&&stats.busOfDay.arrivals>=1){
+    v.innerHTML=escapeHtml(stats.busOfDay.number)+' '+renderRareBadges(stats.busOfDay.number)+' <span style="color:var(--muted);font-size:16px;">('+stats.busOfDay.arrivals+' '+pluralArr(stats.busOfDay.arrivals)+')</span>';
+    s.textContent='сегодня • '+stats.busOfDay.plusesToday+' '+pluralPlus(stats.busOfDay.plusesToday);
+  }else{v.textContent='—';s.textContent='пока никто не приехал'}
+  ta.textContent=stats.todayArrivals;
+}
+function renderStreak(stats){document.getElementById('streakValue').textContent=stats.streak.current+' '+pluralDay(stats.streak.current);document.getElementById('streakRecord').textContent='Рекорд: '+stats.streak.record+' '+pluralDay(stats.streak.record)}
+function renderRank(stats){const rank=getRank(stats.totalArrivals);document.getElementById('rankTitle').textContent=rank.title;if(rank.next!==null)document.getElementById('rankProgress').textContent=stats.totalArrivals+' / '+rank.next;else document.getElementById('rankProgress').textContent='★ MAX'}
+function renderWeekChart(){
+  const chart=document.getElementById('weekChart');const days=[];const dayNames=['вс','пн','вт','ср','чт','пт','сб'];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+    const start=d.getTime();const end=start+86400000;let pluses=0;
+    for(let j=0;j<buses.length;j++){if(!buses[j].history)continue;for(let k=0;k<buses[j].history.length;k++){const h=buses[j].history[k];if(h.date>=start&&h.date<end)pluses+=h.count}}
+    days.push({date:d,pluses,arrivals:plusesToArrivals(pluses),isToday:i===0});
+  }
+  const maxArr=Math.max.apply(null,days.map(d=>Math.max(0,d.arrivals)).concat([1]));
+  let html='';
+  for(let i=0;i<days.length;i++){
+    const d=days[i];const h=Math.max(2,(Math.max(0,d.arrivals)/maxArr)*100);
+    const label=d.isToday?'сегодня':dayNames[d.date.getDay()]+' '+d.date.getDate()+'.'+String(d.date.getMonth()+1).padStart(2,'0');
+    html+='<div class="chart-col"><div class="chart-val">'+d.arrivals+'</div><div class="chart-bar'+(d.isToday?' today':'')+'" style="height:'+h+'%;"></div><div class="chart-label">'+label+'</div></div>';
+  }
+  chart.innerHTML=html;
+}
+
+function renderHeatmap(){
+  const heatmap=document.getElementById('heatmap');const yearLabel=document.getElementById('heatmapYear');
+  if(!heatmap)return;
+  const now=new Date();const year=now.getFullYear();yearLabel.textContent=year;
+  const dayMap={};
+  for(let i=0;i<buses.length;i++){
+    const b=buses[i];if(!b.history)continue;
+    for(let j=0;j<b.history.length;j++){
+      const h=b.history[j];const d=new Date(h.date);
+      if(d.getFullYear()!==year)continue;
+      const key=startOfDay(h.date);
+      if(!dayMap[key])dayMap[key]={arrivals:0,pluses:0};
+      dayMap[key].pluses+=h.count;
+    }
+  }
+  for(const k in dayMap){dayMap[k].arrivals=plusesToArrivals(dayMap[k].pluses)}
+  let maxVal=1;
+  for(const k in dayMap){if(Math.abs(dayMap[k].arrivals)>maxVal)maxVal=Math.abs(dayMap[k].arrivals)}
+  const startDate=new Date(year,0,1);const endDate=now;const cells=[];
+  const todayKey=startOfDay(now.getTime());let d=new Date(startDate);
+  while(d<=endDate){
+    const key=startOfDay(d.getTime());const data=dayMap[key]||{arrivals:0,pluses:0};
+    cells.push({date:new Date(d),key,arrivals:data.arrivals,isToday:key===todayKey});
+    d.setDate(d.getDate()+1);
+  }
+  let html='';
+  for(let i=0;i<cells.length;i++){
+    const c=cells[i];let cls='heatmap-cell';
+    if(c.arrivals>=1)cls+=' l'+Math.min(4,Math.ceil(c.arrivals/maxVal*4));
+    if(c.isToday)cls+=' today';
+    const dateStr=c.date.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+    html+='<div class="'+cls+'" data-arr="'+c.arrivals+'" data-datestr="'+dateStr+'"></div>';
+  }
+  heatmap.innerHTML=html;
+  const tooltip=document.getElementById('heatmapTooltip');
+  heatmap.querySelectorAll('.heatmap-cell').forEach(cell=>{
+    cell.addEventListener('mouseenter',function(){
+      const arr=parseInt(this.getAttribute('data-arr'),10);
+      const dateStr=this.getAttribute('data-datestr');
+      tooltip.textContent=dateStr+': '+arr+' '+pluralArr(Math.abs(arr));
+      tooltip.style.display='block';
+      const r=this.getBoundingClientRect();
+      tooltip.style.left=(r.left+r.width/2-tooltip.offsetWidth/2)+'px';
+      tooltip.style.top=(r.top-tooltip.offsetHeight-6)+'px';
+    });
+    cell.addEventListener('mouseleave',function(){tooltip.style.display='none'});
+  });
+}
+
+function renderTop5(){
+  const list=document.getElementById('top5List');
+  if(buses.length===0){list.innerHTML='<div class="empty-state">База пуста</div>';return}
+  const positive=buses.filter(b=>b.count>0);
+  if(positive.length===0){list.innerHTML='<div class="empty-state">Пока нет положительных бортов</div>';return}
+  const sorted=positive.slice().sort((a,b)=>{
+    const aA=plusesToArrivals(a.count),bA=plusesToArrivals(b.count);
+    if(bA!==aA)return bA-aA;
+    if(b.count!==a.count)return b.count-a.count;
+    return b.updatedAt-a.updatedAt;
+  }).slice(0,5);
+  let html='';
+  for(let i=0;i<sorted.length;i++){
+    const b=sorted[i];const rankClass=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const arr=plusesToArrivals(b.count);const rare=renderRareBadges(b.number);
+    html+='<div class="top-row" data-bus-id="'+escapeHtml(b.id)+'"><div class="top-rank '+rankClass+'">'+(i+1)+'</div><div class="top-num">'+escapeHtml(b.number)+rare+'</div><div class="top-stats">'+arr+' '+pluralArr(arr)+' • '+b.count+' '+pluralPlus(b.count)+'</div></div>';
+  }
+  list.innerHTML=html;
+  const rows=list.querySelectorAll('.top-row');
+  for(let i=0;i<rows.length;i++){rows[i].addEventListener('click',function(){openBusHistoryModal(this.getAttribute('data-bus-id'))})}
+}
+
+function renderTopRoutes(){
+  const list=document.getElementById('topRoutesList');
+  if(!list)return;
+  if(buses.length===0){list.innerHTML='<div class="empty-state">База пуста</div>';return}
+  const routeMap={};
+  for(let i=0;i<buses.length;i++){
+    const b=buses[i];
+    const route=(b.route||'').trim();
+    if(!route)continue;
+    if(!routeMap[route])routeMap[route]={arrivals:0,pluses:0,buses:0};
+    const arr=plusesToArrivals(b.count);
+    if(arr>0){
+      routeMap[route].arrivals+=arr;
+      routeMap[route].pluses+=Math.max(0,b.count);
+      routeMap[route].buses++;
+    }
+  }
+  const routes=Object.keys(routeMap).map(k=>({name:k,...routeMap[k]}));
+  if(routes.length===0){list.innerHTML='<div class="empty-state">Нет данных по маршрутам. Укажите маршрут при записи борта.</div>';return}
+  routes.sort((a,b)=>{
+    if(b.arrivals!==a.arrivals)return b.arrivals-a.arrivals;
+    if(b.pluses!==a.pluses)return b.pluses-a.pluses;
+    return b.buses-a.buses;
+  });
+  const top=routes.slice(0,5);
+  let html='';
+  for(let i=0;i<top.length;i++){
+    const r=top[i];const rankClass=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const busWord=r.buses===1?'борт':(r.buses>=2&&r.buses<=4?'борта':'бортов');
+    html+='<div class="top-row" data-route-name="'+escapeHtml(r.name)+'"><div class="top-rank '+rankClass+'">'+(i+1)+'</div><div class="top-num">🛣️ '+escapeHtml(r.name)+'</div><div class="top-stats">'+r.arrivals+' '+pluralArr(r.arrivals)+' • '+r.buses+' '+busWord+'</div></div>';
+  }
+  list.innerHTML=html;
+  const rows=list.querySelectorAll('.top-row');
+  for(let i=0;i<rows.length;i++){
+    rows[i].addEventListener('click',function(){
+      const name=this.getAttribute('data-route-name');
+      const searchInput=document.getElementById('searchInput');
+      searchInput.value=name;
+      render();
+      const journal=document.getElementById('busList');
+      if(journal)journal.scrollIntoView({behavior:'smooth',block:'start'});
+      showToast('Фильтр по маршруту: '+name);
+    });
+  }
+}
+
+function renderRareCollection(){
+  const container=document.getElementById('rareCollection');const counter=document.getElementById('rareCounter');
+  if(!container)return;
+  const rares=[];
+  for(let i=0;i<buses.length;i++){const cats=classifyBusNumber(buses[i].number);if(cats.length>0){rares.push({bus:buses[i],cats})}}
+  counter.textContent=rares.length+' найдено';
+  if(rares.length===0){container.innerHTML='<div class="empty-state" style="padding:14px;">Пока не найдено ни одного редкого номера. Ловите палиндромы (121, 343), круглые (500, 700), повторы (777) или годы!</div>';return}
+  const priority={special:1,palindrome:2,repeat:3,round:4,year:5};
+  rares.sort((a,b)=>{const pa=Math.min.apply(null,a.cats.map(c=>priority[c.id]||9));const pb=Math.min.apply(null,b.cats.map(c=>priority[c.id]||9));return pa-pb});
+  container.innerHTML=rares.slice(0,20).map(r=>{
+    const arr=plusesToArrivals(r.bus.count);const catLabels=r.cats.map(c=>c.label).join(', ');
+    return '<div class="rare-item" data-bus-id="'+escapeHtml(r.bus.id)+'"><div class="rare-item-num">'+escapeHtml(r.bus.number)+'</div><div class="rare-item-cat">'+escapeHtml(catLabels)+'</div><div style="font-size:10px;color:var(--muted);margin-top:4px;">'+arr+' '+pluralArr(Math.abs(arr))+'</div></div>';
+  }).join('');
+  container.querySelectorAll('.rare-item').forEach(el=>{el.addEventListener('click',function(){openBusHistoryModal(this.getAttribute('data-bus-id'))})});
+}
+
+function renderCarrierShares(){
+  const list=document.getElementById('carrierList');
+  if(buses.length===0){list.innerHTML='<div class="empty-state">Нет данных</div>';return}
+  const totalArr=buses.reduce((a,b)=>a+Math.max(0,plusesToArrivals(b.count)),0);
+  if(totalArr===0){list.innerHTML='<div class="empty-state">Пока 0 приездов</div>';return}
+  const map={};
+  for(let i=0;i<buses.length;i++){
+    const b=buses[i];const key=(b.carrier&&b.carrier.trim())?b.carrier:'Без перевозчика';
+    if(!map[key])map[key]=0;map[key]+=Math.max(0,plusesToArrivals(b.count));
+  }
+  const arr=Object.keys(map).map(k=>({name:k,count:map[k]})).sort((a,b)=>b.count-a.count);
+  let html='';
+  for(let i=0;i<arr.length;i++){
+    const pct=Math.round((arr[i].count/totalArr)*100);
+    html+='<div style="display:flex;flex-direction:column;gap:4px;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span style="font-weight:600;">'+escapeHtml(arr[i].name)+'</span><span style="color:var(--muted);">'+pct+'% ('+arr[i].count+')</span></div><div style="height:6px;background:var(--bg);border-radius:999px;overflow:hidden;"><div style="height:100%;background:var(--blue);border-radius:999px;width:'+pct+'%;"></div></div></div>';
+  }
+  list.innerHTML=html;
+}
+function renderAchievements(stats){
+  const grid=document.getElementById('achievementsGrid');const unlocked=settings.unlockedAchievements||[];
+  let html='';
+  for(let i=0;i<ACHIEVEMENTS.length;i++){
+    const a=ACHIEVEMENTS[i];const isUnlocked=unlocked.indexOf(a.id)!==-1;
+    html+='<div class="achievement '+(isUnlocked?'unlocked':'locked')+'" title="'+escapeHtml(a.name)+'"><div class="achievement-icon">'+a.icon+'</div><div class="achievement-name">'+escapeHtml(a.name)+'</div></div>';
+  }
+  grid.innerHTML=html;
+  document.getElementById('achievementCounter').textContent=unlocked.length+' / '+ACHIEVEMENTS.length;
+}
+function syncCarriersUI(){
+  const userCarriers=[];const seen={};
+  for(let i=0;i<buses.length;i++){const c=buses[i].carrier;if(c&&c.trim()&&!seen[c]){seen[c]=true;userCarriers.push(c)}}
+  const all=[];const allSeen={};
+  for(let i=0;i<userCarriers.length;i++)if(!allSeen[userCarriers[i]]){allSeen[userCarriers[i]]=true;all.push(userCarriers[i])}
+  for(let i=0;i<DEFAULT_CARRIERS.length;i++)if(!allSeen[DEFAULT_CARRIERS[i]]){allSeen[DEFAULT_CARRIERS[i]]=true;all.push(DEFAULT_CARRIERS[i])}
+  document.getElementById('carrierSuggestions').innerHTML=all.map(c=>'<option value="'+escapeHtml(c)+'">').join('');
+  const cc=document.getElementById('carrierChips');const cur=document.getElementById('carrierInput').value.trim();const top=all.slice(0,8);
+  cc.innerHTML='<span class="chips-label">Быстрый выбор:</span>'+top.map(c=>'<button type="button" class="chip-btn'+(cur===c?' active':'')+'" data-chip="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join('');
+  const btns=cc.querySelectorAll('[data-chip]');
+  for(let i=0;i<btns.length;i++){btns[i].addEventListener('click',function(){const v=this.getAttribute('data-chip');const inp=document.getElementById('carrierInput');inp.value=inp.value.trim()===v?'':v;syncCarriersUI()})}
+  const sel=document.getElementById('carrierFilterSelect');const prev=sel.value;
+  const sorted=userCarriers.slice().sort((a,b)=>a.localeCompare(b,'ru'));
+  sel.innerHTML='<option value="ALL">Все перевозчики</option><option value="NONE">Без перевозчика</option>'+sorted.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
+  if(prev==='ALL'||prev==='NONE'||sorted.indexOf(prev)!==-1)sel.value=prev;else sel.value='ALL';
+  const userStops=[];const seenS={};
+  for(let i=0;i<buses.length;i++){const s=buses[i].stop;if(s&&s.trim()&&!seenS[s]){seenS[s]=true;userStops.push(s)}}
+  const allStops=userStops.concat(DEFAULT_STOPS.filter(s=>userStops.indexOf(s)===-1));
+  document.getElementById('stopSuggestions').innerHTML=allStops.map(s=>'<option value="'+escapeHtml(s)+'">').join('');
+}
+function renderRecentChips(){
+  const c=document.getElementById('recentBusesChips');
+  const recent=buses.slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5);
+  if(recent.length===0){c.innerHTML='';return}
+  c.innerHTML='<span class="chips-label">Быстрый ввод:</span>'+recent.map(b=>'<button type="button" class="chip-btn" data-quick="'+escapeHtml(b.number)+'">'+escapeHtml(b.number)+'</button>').join('');
+  const btns=c.querySelectorAll('[data-quick]');
+  for(let i=0;i<btns.length;i++){btns[i].addEventListener('click',function(e){e.stopPropagation();addOrUpdateBus(this.getAttribute('data-quick'),1,'','','','')})}
+}
+function render(){
+  cleanupExpiredTrash();document.getElementById('trashCount').textContent=getTotalTrashCount();
+  syncCarriersUI();renderRecentChips();
+  const stats=computeStats();checkAchievements(stats);
+  renderWeeklyGoal();renderBusOfDay(stats);renderStreak(stats);renderRank(stats);renderWeekChart();renderHeatmap();renderTop5();renderTopRoutes();renderRareCollection();renderCarrierShares();renderAchievements(stats);
+  document.getElementById('statUnique').textContent=stats.uniqueBuses;
+  document.getElementById('statTotal').textContent=stats.totalArrivals;
+  let lbl='Всего приездов<br><span style="font-size:11px;color:var(--muted)">('+stats.totalPluses+' '+pluralPlus(stats.totalPluses)+')</span>';
+  document.getElementById('statTotalLabel').innerHTML=lbl;
+  document.getElementById('statCarriers').textContent=stats.carriersCount;
+  if(stats.topBus){
+    const a=plusesToArrivals(stats.topBus.count);
+    document.getElementById('statTop').textContent=stats.topBus.number+' ('+a+')';
+  }else document.getElementById('statTop').textContent='—';
+  const search=document.getElementById('searchInput').value.trim().toLowerCase();
+  const cf=document.getElementById('carrierFilterSelect').value;
+  const sort=document.getElementById('sortSelect').value;
+  let filtered=buses.filter(b=>{
+    const m=b.number.toLowerCase().indexOf(search)!==-1||(b.carrier&&b.carrier.toLowerCase().indexOf(search)!==-1)||(b.route&&b.route.toLowerCase().indexOf(search)!==-1)||(b.note&&b.note.toLowerCase().indexOf(search)!==-1)||(b.stop&&b.stop.toLowerCase().indexOf(search)!==-1);
+    if(!m)return false;
+    if(cf==='NONE')return !b.carrier||!b.carrier.trim();
+    if(cf!=='ALL')return b.carrier===cf;
+    return true;
+  });
+  if(sort==='count_desc')filtered.sort((a,b)=>{const x=plusesToArrivals(b.count)-plusesToArrivals(a.count);return x||b.count-a.count||b.updatedAt-a.updatedAt});
+  else if(sort==='count_asc')filtered.sort((a,b)=>{const x=plusesToArrivals(a.count)-plusesToArrivals(b.count);return x||a.count-b.count||a.updatedAt-b.updatedAt});
+  else if(sort==='recent')filtered.sort((a,b)=>b.updatedAt-a.updatedAt);
+  else if(sort==='carrier')filtered.sort((a,b)=>{const x=(a.carrier||'яяя').localeCompare(b.carrier||'яяя','ru');return x||b.count-a.count});
+  else if(sort==='number')filtered.sort((a,b)=>a.number.localeCompare(b.number,'ru',{numeric:true}));
+  const listEl=document.getElementById('busList');
+  if(filtered.length===0){listEl.innerHTML='<div class="empty-state">Записей не найдено</div>';return}
+  listEl.innerHTML=filtered.map(b=>{
+    const sym=countToSymbols(b.count);
+    const t=new Date(b.updatedAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const a=plusesToArrivals(b.count),aw=pluralArr(Math.abs(a)),pw=pluralPlus(b.count);
+    const rare=renderRareBadges(b.number);
+    const photoCount=(b.photos&&b.photos.length)?' 📸'+b.photos.length:'';
+    const cTag=b.carrier?'<span class="carrier-badge" data-edit="'+escapeHtml(b.id)+'">🏢 '+escapeHtml(b.carrier)+'</span>':'<span class="carrier-badge" data-edit="'+escapeHtml(b.id)+'" style="opacity:0.65;">+ Компания</span>';
+    let det=[b.count+' '+pw+' • '+a+' '+aw];
+    if(b.route)det.push('Маршрут: '+escapeHtml(b.route));
+    if(b.stop)det.push('📍 '+escapeHtml(b.stop));
+    if(b.note)det.push(escapeHtml(b.note));
+    det.push('Обновлено: '+t);
+    let hHtml='';
+    if(b.history&&b.history.length>0){
+      const sh=b.history.slice().sort((x,y)=>y.date-x.date);
+      const rows=sh.map(h=>{
+        const d=new Date(h.date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+        const src=h.source==='edit'?' (правка)':'';
+        return '<div class="history-row"><span>'+d+src+'</span><span>'+h.count+' '+pluralPlus(h.count)+'</span></div>';
+      }).join('');
+      hHtml='<div class="bus-history-panel" id="hist-'+escapeHtml(b.id)+'"><div class="history-header">📜 История записей</div>'+rows+'</div>';
+    }
+    const symClass=b.count<0?'bus-symbols negative':'bus-symbols';
+    const badgeClass=b.count<0?'bus-count-badge negative':'bus-count-badge';
+    return '<div class="bus-item" data-tog="'+escapeHtml(b.id)+'"><div class="bus-info"><div class="bus-top"><span class="'+symClass+'">'+sym+'</span><span class="bus-num">'+escapeHtml(b.number)+'</span>'+rare+'<span class="'+badgeClass+'">'+b.count+' '+pw+photoCount+'</span>'+cTag+'</div><div class="bus-meta">'+det.join(' • ')+'</div></div><div class="bus-actions"><button data-inc="'+escapeHtml(b.id)+'" data-v="1">+1</button><button data-inc="'+escapeHtml(b.id)+'" data-v="3">+3</button><button data-inc="'+escapeHtml(b.id)+'" data-v="9">+9</button><button data-inc="'+escapeHtml(b.id)+'" data-v="-1" style="color:#fca5a5;">-1</button><button data-edit="'+escapeHtml(b.id)+'">✏️</button><button data-hist="'+escapeHtml(b.id)+'">📜</button><button class="btn-danger" data-del="'+escapeHtml(b.id)+'">🗑️</button></div>'+hHtml+'</div>';
+  }).join('');
+  const items=listEl.querySelectorAll('.bus-item');
+  for(let i=0;i<items.length;i++){items[i].addEventListener('click',function(e){if(e.target.tagName==='BUTTON'||e.target.closest('button'))return;const id=this.getAttribute('data-tog');const p=document.getElementById('hist-'+id);if(p)p.classList.toggle('open')})}
+  const incB=listEl.querySelectorAll('[data-inc]');
+  for(let i=0;i<incB.length;i++){incB[i].addEventListener('click',function(e){
+    e.stopPropagation();const id=this.getAttribute('data-inc');
+    const vRaw=this.getAttribute('data-v');
+    const v=vRaw==='-1'?-1:parseInt(vRaw,10);
+    const t=buses.find(b=>b.id===id);
+    if(t)addOrUpdateBus(t.number,v,t.route,t.note,t.carrier,t.stop);
+  })}
+  const edB=listEl.querySelectorAll('[data-edit]');
+  for(let i=0;i<edB.length;i++){edB[i].addEventListener('click',function(e){e.stopPropagation();openEditModal(this.getAttribute('data-edit'))})}
+  const hB=listEl.querySelectorAll('[data-hist]');
+  for(let i=0;i<hB.length;i++){hB[i].addEventListener('click',function(e){e.stopPropagation();openBusHistoryModal(this.getAttribute('data-hist'))})}
+  const dlB=listEl.querySelectorAll('[data-del]');
+  for(let i=0;i<dlB.length;i++){dlB[i].addEventListener('click',function(e){e.stopPropagation();const id=this.getAttribute('data-del');const t=buses.find(b=>b.id===id);if(!t)return;openConfirm('Удалить борт № '+t.number+'?','Запись будет в корзине 24 часа.',()=>moveBusToTrash(id))})}
+}
+
+function moveBusToTrash(id){const i=buses.findIndex(b=>b.id===id);if(i===-1)return;const r=buses.splice(i,1)[0];trash.unshift({trashId:'tr_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),deletedAt:Date.now(),type:'single',items:[r]});saveState();render();showToast('Борт '+r.number+' в корзине 24 часа')}
+function moveAllToTrash(){if(buses.length===0)return;const s=JSON.parse(JSON.stringify(buses));trash.unshift({trashId:'tr_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),deletedAt:Date.now(),type:'batch',items:s});buses=[];saveState();render();showToast('База ('+s.length+' '+pluralBus(s.length)+') в корзине')}
+function restoreFromTrash(tid,mode){
+  cleanupExpiredTrash();const i=trash.findIndex(t=>t.trashId===tid);
+  if(i===-1){showToast('Запись не найдена');renderTrash();return}
+  const e=trash[i];
+  if(!mode){
+    for(let j=0;j<e.items.length;j++){
+      const item=e.items[j];const existing=buses.find(b=>b.number===item.number);
+      if(existing){pendingRestoreItem={trashId:tid,item:item,trashEntry:e};openRestoreChoiceModal(existing,item);return}
+    }
+  }
+  const entry=trash.splice(i,1)[0];let cnt=0;
+  entry.items.forEach(item=>{
+    if(mode==='merge'){
+      const existing=buses.find(b=>b.number===item.number);
+      if(existing){
+        existing.count+=item.count;existing.updatedAt=Math.max(existing.updatedAt,item.updatedAt||Date.now());
+        if(!existing.history)existing.history=[];
+        if(item.history)existing.history=existing.history.concat(item.history);
+        existing.history=trimHistory(existing.history);
+        if(item.carrier&&!existing.carrier)existing.carrier=item.carrier;
+        if(item.route&&!existing.route)existing.route=item.route;
+        if(item.stop&&!existing.stop)existing.stop=item.stop;
+        if(item.note&&!existing.note)existing.note=item.note;
+        if(item.photos&&item.photos.length){existing.photos=(existing.photos||[]).concat(item.photos).slice(0,MAX_PHOTOS_PER_BUS)}
+      }else{buses.unshift(normalizeBus(item))}
+    }else{buses=buses.filter(b=>b.number!==item.number);buses.unshift(normalizeBus(item))}
+    cnt++;
+  });
+  saveState();render();renderTrash();showToast('Восстановлено: '+cnt+' '+pluralBus(cnt));
+}
+function openRestoreChoiceModal(existing,restored){
+  const body=document.getElementById('restoreChoiceBody');
+  body.innerHTML='<div>Борт <strong>'+escapeHtml(existing.number)+'</strong> уже есть в базе.</div><div style="margin-top:10px;font-size:12px;color:var(--muted);">Выберите действие:</div>';
+  document.getElementById('restoreChoiceModal').classList.add('open');
+}
+function fmtRemTime(d){const ms=TWENTY_FOUR_HOURS-(Date.now()-d);if(ms<=0)return 'Истекает...';const m=Math.floor(ms/60000);return 'Осталось: '+Math.floor(m/60)+' ч '+(m%60)+' мин'}
+function renderTrash(){
+  cleanupExpiredTrash();const c=document.getElementById('trashListContainer');
+  if(trash.length===0){c.innerHTML='<div class="empty-state">Корзина пуста</div>';return}
+  c.innerHTML=trash.map(e=>{
+    const d=new Date(e.deletedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    const n=e.items.length;
+    const l=e.type==='batch'?'Очистка базы ('+n+' '+pluralBus(n)+')':'Борт № '+escapeHtml(e.items[0].number)+' ('+e.items[0].count+' '+pluralPlus(e.items[0].count)+')';
+    return '<div class="trash-item"><div><div style="font-weight:700;">'+l+'</div><div class="bus-meta">Удалено в '+d+'</div><div class="trash-timer">⏳ '+fmtRemTime(e.deletedAt)+'</div></div><button class="btn-primary" data-rid="'+e.trashId+'">↩️ Восстановить</button></div>';
+  }).join('');
+  const bs=c.querySelectorAll('[data-rid]');
+  for(let i=0;i<bs.length;i++)bs[i].addEventListener('click',function(){restoreFromTrash(this.getAttribute('data-rid'))});
+}
+function openConfirm(t,m,cb){document.getElementById('confirmTitle').textContent=t;document.getElementById('confirmMessage').textContent=m;pendingDeleteAction=cb;document.getElementById('confirmModal').classList.add('open')}
+
+function exportToTxt(){
+  if(buses.length===0){showToast('Журнал пуст');return}
+  const c=buses.map(b=>countToSymbols(b.count)+' '+b.number+' | '+(b.carrier||'')+' | '+(b.route||'')+' | '+(b.stop||'')+' | '+(b.note||'')).join('\n');
+  const bl=new Blob([c],{type:'text/plain;charset=utf-8'});
+  const u=URL.createObjectURL(bl);const a=document.createElement('a');
+  a.href=u;a.download='ekb_buses.txt';a.click();URL.revokeObjectURL(u);
+}
+function exportToJson(){
+  const p=JSON.stringify({buses,trash,settings},null,2);
+  const bl=new Blob([p],{type:'application/json;charset=utf-8'});
+  const u=URL.createObjectURL(bl);const a=document.createElement('a');
+  a.href=u;a.download='ekb_buses_backup.json';a.click();URL.revokeObjectURL(u);
+}
+function importFromText(text,replaceMode,mergeMode){
+  const lines=text.split(/\r?\n/);const items=[];const seenInFile={};
+  for(let i=0;i<lines.length;i++){
+    const p=parseEntryLine(lines[i],1);
+    if(p){const key=p.number+'|'+(p.carrier||'')+'|'+(p.route||'')+'|'+(p.stop||'')+'|'+(p.note||'');if(!seenInFile[key]){seenInFile[key]=true;items.push(p)}}
+  }
+  if(items.length===0){showToast('Нет корректных номеров');return}
+  if(replaceMode){
+    if(buses.length>0)trash.unshift({trashId:'tr_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),deletedAt:Date.now(),type:'batch',items:JSON.parse(JSON.stringify(buses))});
+    buses=[];
+  }
+  let merged=0,newC=0,skipped=0;const todayStart=startOfDay(Date.now());
+  for(let i=0;i<items.length;i++){
+    const it=items[i];
+    if(mergeMode){
+      let isDup=false;
+      for(let j=0;j<buses.length;j++){
+        if(buses[j].number!==it.number)continue;
+        if(buses[j].history){
+          for(let k=0;k<buses[j].history.length;k++){
+            const h=buses[j].history[k];const hDay=startOfDay(h.date);
+            if(hDay===todayStart&&(buses[j].carrier||'')==(it.carrier||'')&&(buses[j].route||'')==(it.route||'')){isDup=true;break}
+          }
+        }
+        if(isDup)break;
+      }
+      if(isDup){skipped++;continue}
+    }
+    const ex=buses.find(b=>b.number===it.number);
+    if(ex){
+      ex.count+=it.count;ex.updatedAt=Date.now();
+      if(!ex.history)ex.history=[];
+      ex.history.push({date:Date.now(),count:it.count,carrier:it.carrier||ex.carrier,route:it.route||ex.route,note:it.note||ex.note,stop:it.stop||ex.stop});
+      ex.history=trimHistory(ex.history);
+      if(it.carrier&&!ex.carrier)ex.carrier=it.carrier;
+      if(it.route&&!ex.route)ex.route=it.route;
+      if(it.note&&!ex.note)ex.note=it.note;
+      if(it.stop&&!ex.stop)ex.stop=it.stop;
+      merged++;
+    }else{
+      buses.unshift({id:'bus_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'_'+i,number:it.number,count:it.count,carrier:it.carrier||'',route:it.route||'',note:it.note||'',stop:it.stop||'',updatedAt:Date.now(),history:[{date:Date.now(),count:it.count,carrier:it.carrier||'',route:it.route||'',note:it.note||'',stop:it.stop||''}],photos:[]});
+      newC++;
+    }
+  }
+  saveState();render();
+  let msg='Добавлено '+newC+' новых';
+  if(merged>0)msg+=', обновлено '+merged;
+  if(skipped>0)msg+=', пропущено '+skipped+' дублей';
+  showToast(msg+'.');
+}
+function copyDay(){
+  const todayStart=startOfDay(Date.now());const rows=[];
+  for(let i=0;i<buses.length;i++){
+    const b=buses[i];if(!b.history)continue;
+    for(let j=0;j<b.history.length;j++){
+      const h=b.history[j];
+      if(h.date>=todayStart){
+        const time=new Date(h.date).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        rows.push({num:b.number,sym:countToSymbols(h.count),carrier:b.carrier||'-',route:b.route||'-',time});
+      }
+    }
+  }
+  if(rows.length===0){showToast('Сегодня ещё нет записей');return}
+  rows.sort((a,b)=>a.time.localeCompare(b.time));
+  const text=rows.map(r=>r.sym+' '+r.num+' | '+r.carrier+' | '+r.route+' | '+r.time).join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('Скопировано '+rows.length+' записей')).catch(()=>fallbackCopy(text,rows.length));
+  }else fallbackCopy(text,rows.length);
+}
+function fallbackCopy(text,n){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast('Скопировано '+n+' записей')}
+  catch(e){showToast('Не удалось скопировать')}
+  document.body.removeChild(ta);
+}
+function showHundredGift(){showToast('🎁 Сотый приезд! С наступающим!',true)}
+
+document.getElementById('btnAdd1').addEventListener('click',()=>handleQuickAdd(1));
+document.getElementById('btnAdd3').addEventListener('click',()=>handleQuickAdd(3));
+document.getElementById('btnAdd9').addEventListener('click',()=>handleQuickAdd(9));
+document.getElementById('btnSub1').addEventListener('click',()=>handleQuickAdd(-1));
+document.getElementById('busInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleQuickAdd(1)});
+document.getElementById('carrierInput').addEventListener('input',syncCarriersUI);
+document.getElementById('searchInput').addEventListener('input',render);
+document.getElementById('carrierFilterSelect').addEventListener('change',render);
+document.getElementById('sortSelect').addEventListener('change',render);
+document.getElementById('btnSound').addEventListener('click',function(){settings.soundEnabled=!settings.soundEnabled;saveState();renderSoundButton();if(settings.soundEnabled)playPing()});
+document.getElementById('btnSettings').addEventListener('click',openSettingsModal);
+document.getElementById('btnCloseSettings').addEventListener('click',()=>document.getElementById('settingsModal').classList.remove('open'));
+document.getElementById('btnCloseSettingsBottom').addEventListener('click',()=>document.getElementById('settingsModal').classList.remove('open'));
+document.getElementById('rankBadge').addEventListener('click',openProfileModal);
+document.getElementById('btnCloseProfile').addEventListener('click',()=>document.getElementById('profileModal').classList.remove('open'));
+document.getElementById('btnCloseProfileBottom').addEventListener('click',()=>document.getElementById('profileModal').classList.remove('open'));
+document.getElementById('goalTitle').addEventListener('click',openGoalModal);
+document.getElementById('btnCloseGoal').addEventListener('click',()=>document.getElementById('goalModal').classList.remove('open'));
+document.getElementById('btnCancelGoal').addEventListener('click',()=>document.getElementById('goalModal').classList.remove('open'));
+document.querySelectorAll('.goal-preset').forEach(p=>p.addEventListener('click',function(){document.querySelectorAll('.goal-preset').forEach(x=>x.classList.remove('active'));this.classList.add('active');currentGoalPreset=this.getAttribute('data-goal');document.getElementById('customGoalBlock').style.display=currentGoalPreset==='custom'?'block':'none'}));
+document.getElementById('btnSaveGoal').addEventListener('click',function(){if(currentGoalPreset==='custom'){const a=parseInt(document.getElementById('customGoalArrivals').value,10);const d=parseInt(document.getElementById('customGoalDays').value,10);if(isNaN(a)||a<1||isNaN(d)||d<1){showToast('Введите корректные числа');return}settings.goalArrivals=a;settings.goalDays=d}else{const p=currentGoalPreset.split(',');settings.goalArrivals=parseInt(p[0],10);settings.goalDays=parseInt(p[1],10)}saveState();render();document.getElementById('goalModal').classList.remove('open');showToast('Цель обновлена')});
+document.getElementById('btnCloseEditTop').addEventListener('click',()=>document.getElementById('editModal').classList.remove('open'));
+document.getElementById('btnCancelEdit').addEventListener('click',()=>document.getElementById('editModal').classList.remove('open'));
+document.getElementById('editCountInput').addEventListener('input',updateEditHint);
+
+const photoUploadArea=document.getElementById('photoUploadArea');
+const photoInput=document.getElementById('photoInput');
+if(photoUploadArea&&photoInput){
+  photoUploadArea.addEventListener('click',()=>photoInput.click());
+  photoInput.addEventListener('change',function(e){
+    const files=Array.from(e.target.files||[]);
+    const t=buses.find(b=>b.id===editingBusId);if(!t)return;
+    if(!t.photos)t.photos=[];
+    const remaining=MAX_PHOTOS_PER_BUS-t.photos.length;
+    if(remaining<=0){showToast('Максимум '+MAX_PHOTOS_PER_BUS+' фото на борт');photoInput.value='';return}
+    const toProcess=files.slice(0,remaining);
+    let processed=0;
+    toProcess.forEach(file=>{
+      compressImage(file,MAX_PHOTO_SIZE_KB,function(dataUrl){
+        if(dataUrl){t.photos.push(dataUrl);processed++;if(processed===toProcess.length){saveState();renderEditPhotos();showToast('Добавлено '+processed+' '+pluralPhoto(processed))}}
+        else{processed++;if(processed===toProcess.length)showToast('Не удалось загрузить фото')}
+      });
+    });
+    photoInput.value='';
+  });
+}
+
+document.getElementById('btnSaveEdit').addEventListener('click',function(){
+  if(!editingBusId)return;
+  const t=buses.find(b=>b.id===editingBusId);if(!t)return;
+  const nn=document.getElementById('editNumberInput').value.trim().toUpperCase();
+  const nc=parseInt(document.getElementById('editCountInput').value,10);
+  if(isNaN(nc)){showToast('Некорректное число плюсов');return}
+  const oldCount=t.count;
+  const newCarrier=document.getElementById('editCarrierInput').value.trim();
+  const newRoute=document.getElementById('editRouteInput').value.trim();
+  const newStop=document.getElementById('editStopInput').value.trim();
+  const newNote=document.getElementById('editNoteInput').value.trim();
+  if(nn&&nn!==t.number){
+    const ex=buses.find(b=>b.number===nn&&b.id!==editingBusId);
+    if(ex){
+      ex.count+=nc;ex.updatedAt=Math.max(ex.updatedAt,Date.now());
+      if(!ex.history)ex.history=[];
+      if(t.history){ex.history=ex.history.concat(t.history);ex.history=trimHistory(ex.history)}
+      if(newCarrier)ex.carrier=newCarrier;
+      if(newRoute)ex.route=newRoute;
+      if(newStop)ex.stop=newStop;
+      if(newNote)ex.note=newNote;
+      if(t.photos&&t.photos.length){ex.photos=(ex.photos||[]).concat(t.photos).slice(0,MAX_PHOTOS_PER_BUS)}
+      buses=buses.filter(b=>b.id!==editingBusId);
+      showToast('Борт '+t.number+' объединён с '+nn);
+    }else{
+      t.number=nn;
+      const plusDelta=nc-oldCount;
+      if(plusDelta!==0){
+        if(!t.history)t.history=[];
+        t.history.push({date:Date.now(),count:plusDelta,source:'edit'});
+        t.history=trimHistory(t.history);
+      }
+      t.count=nc;
+    }
+  }else{
+    t.count=nc;
+    const plusDelta=nc-oldCount;
+    if(plusDelta!==0){
+      if(!t.history)t.history=[];
+      t.history.push({date:Date.now(),count:plusDelta,source:'edit'});
+      t.history=trimHistory(t.history);
+    }
+  }
+  t.carrier=newCarrier;t.route=newRoute;t.stop=newStop;t.note=newNote;t.updatedAt=Date.now();
+  saveState();render();
+  const a=plusesToArrivals(t.count);
+  showToast('Борт '+t.number+' обновлён ('+a+' '+pluralArr(Math.abs(a))+')');
+  document.getElementById('editModal').classList.remove('open');
+});
+document.getElementById('btnClearAll').addEventListener('click',function(){
+  if(buses.length===0){showToast('Журнал пуст');return}
+  const u=prompt('⚠️ Введите ОЧИСТИТЬ для подтверждения.\n\nВсе '+buses.length+' '+pluralBus(buses.length)+' уйдут в корзину на 24 часа.');
+  if(u==='ОЧИСТИТЬ'){moveAllToTrash();showToast('Журнал в корзине')}
+  else if(u!==null)showToast('Отменено');
+});
+document.getElementById('btnCancelDelete').addEventListener('click',()=>document.getElementById('confirmModal').classList.remove('open'));
+document.getElementById('btnConfirmDelete').addEventListener('click',function(){if(typeof pendingDeleteAction==='function')pendingDeleteAction();document.getElementById('confirmModal').classList.remove('open')});
+document.getElementById('btnOpenTrash').addEventListener('click',function(){renderTrash();document.getElementById('trashModal').classList.add('open')});
+document.getElementById('btnCloseTrash').addEventListener('click',()=>document.getElementById('trashModal').classList.remove('open'));
+document.getElementById('btnCloseTrashBottom').addEventListener('click',()=>document.getElementById('trashModal').classList.remove('open'));
+document.getElementById('btnEmptyTrashNow').addEventListener('click',function(){
+  if(trash.length===0){showToast('Корзина пуста');return}
+  const totalItems=getTotalTrashCount();
+  const u=prompt('⚠️ ОЧИСТКА КОРЗИНЫ НАВСЕГДА\n\nБудет удалено '+totalItems+' '+pluralBus(totalItems)+'.\n\nДля подтверждения введите слово ОЧИСТИТЬ:');
+  if(u==='ОЧИСТИТЬ'){trash=[];saveState();renderTrash();render();showToast('Корзина очищена навсегда')}
+  else if(u!==null){showToast('Отменено: неверное слово')}
+});
+document.getElementById('btnCloseBusHistory').addEventListener('click',()=>document.getElementById('busHistoryModal').classList.remove('open'));
+document.getElementById('btnCloseBusHistoryBottom').addEventListener('click',()=>document.getElementById('busHistoryModal').classList.remove('open'));
+document.getElementById('btnCopyDay').addEventListener('click',copyDay);
+document.getElementById('btnExportTxt').addEventListener('click',exportToTxt);
+document.getElementById('btnExportJson').addEventListener('click',exportToJson);
+document.getElementById('btnChooseFile').addEventListener('click',()=>document.getElementById('txtFileInput').click());
+document.getElementById('txtFileInput').addEventListener('change',function(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(ev){
+    const raw=ev.target.result;
+    if(f.name.toLowerCase().endsWith('.json')){
+      try{
+        const p=JSON.parse(raw);
+        if(Array.isArray(p))buses=p.map(normalizeBus).filter(b=>b.number);
+        else if(p&&Array.isArray(p.buses)){
+          buses=p.buses.map(normalizeBus).filter(b=>b.number);
+          if(Array.isArray(p.trash))trash=p.trash;
+          if(p.settings)settings={...settings,...p.settings};
+        }
+        saveState();render();renderSoundButton();showToast('Бэкап восстановлен');
+      }catch(err){showToast('Ошибка JSON')}
+    }else{
+      document.getElementById('importText').value=raw;
+      showToast('Файл загружен');
+    }
+  };
+  r.readAsText(f,'utf-8');e.target.value='';
+});
+document.getElementById('btnImportAppend').addEventListener('click',()=>importFromText(document.getElementById('importText').value,false,false));
+document.getElementById('btnImportMerge').addEventListener('click',()=>importFromText(document.getElementById('importText').value,false,true));
+document.getElementById('btnImportReplace').addEventListener('click',function(){
+  const t=document.getElementById('importText').value.trim();
+  if(!t){showToast('Поле пустое');return}
+  if(buses.length>0)openConfirm('Заменить базу?','Текущая база уйдёт в корзину на 24 часа.',()=>importFromText(t,true,false));
+  else importFromText(t,true,false);
+});
+document.getElementById('btnCloseRestoreChoice').addEventListener('click',()=>{document.getElementById('restoreChoiceModal').classList.remove('open');pendingRestoreItem=null});
+document.getElementById('btnRestoreCancel').addEventListener('click',()=>{document.getElementById('restoreChoiceModal').classList.remove('open');pendingRestoreItem=null});
+document.getElementById('btnRestoreMerge').addEventListener('click',()=>{if(pendingRestoreItem){document.getElementById('restoreChoiceModal').classList.remove('open');restoreFromTrash(pendingRestoreItem.trashId,'merge');pendingRestoreItem=null}});
+document.getElementById('btnRestoreReplace').addEventListener('click',()=>{if(pendingRestoreItem){document.getElementById('restoreChoiceModal').classList.remove('open');restoreFromTrash(pendingRestoreItem.trashId,'replace');pendingRestoreItem=null}});
+
+setInterval(function(){cleanupExpiredTrash();document.getElementById('trashCount').textContent=getTotalTrashCount();if(document.getElementById('trashModal').classList.contains('open'))renderTrash()},60000);
+setInterval(function(){
+  const todayStr=new Date().toDateString();
+  if(lastBusOfDayDate&&lastBusOfDayDate!==todayStr){lastBusOfDayDate=todayStr;render()}
+},60000);
+
+loadState();
+render();
+});
+</script>
+
+<!-- ===== EKB ROLLS HOLIDAY PACK v4.1 ===== -->
+<div id="hkLayer"></div>
+<div id="hkCountdown" style="display:none"></div>
+<button id="hkSettingsBtn" title="Настройки праздников">🎊</button>
+<div id="hkPanel">
+<h4>🎊 Праздники</h4>
+<label>Режим</label>
+<select id="hkMode">
+<option value="auto">Авто (по дате)</option>
+<option value="manual">Вручную</option>
+<option value="off">Выключено</option>
+</select>
+<label>Праздник (для ручного режима)</label>
+<select id="hkManualSel">
+<option value="">— не выбран —</option>
+<option value="newyear">Новый год</option>
+<option value="xmas">Рождество</option>
+<option value="feb23">23 февраля</option>
+<option value="mar8">8 Марта</option>
+<option value="may9">9 Мая</option>
+<option value="sep1">1 сентября</option>
+</select>
+<label>Заставка</label>
+<select id="hkSplashMode">
+<option value="full">Полная (3,5 сек)</option>
+<option value="short">Короткая (1 сек)</option>
+<option value="off">Выключена</option>
+</select>
+<button id="hkPanelClose" style="margin-top:12px">Закрыть</button>
+</div>
+<div id="hkSplash">
+<div id="hkSplashDeco"></div>
+<div class="hk-splash-title">EKB ROLLS</div>
+<div class="hk-splash-sub">Бортовой журнал автобусов Екатеринбурга</div>
+<div class="hk-splash-bar"><div class="hk-splash-fill" id="hkSplashFill"></div></div>
+<div class="hk-splash-count" id="hkSplashCount"></div>
+<div class="hk-splash-tap">Коснитесь экрана, чтобы продолжить</div>
+</div>
+<div id="hkWelcome">
+<div class="hk-welcome-card">
+<div class="hk-wc-brand">EKB ROLLS. INNOVATIVE SOLUTIONS.</div>
+<div class="hk-wc-title">Бортовой журнал ЕКБ</div>
+<div class="hk-wc-sub">Официальный релиз</div>
+<div class="hk-wc-text">Добро пожаловать в бортовой журнал автобусов Екатеринбурга. Приложение ведёт учёт встреченных бортов: отметки приездов, статистика перевозчиков, цели и достижения.</div>
+<div class="hk-wc-list">
+<div>🚌 Зафиксируйте борт — номер и перевозчик</div>
+<div>➕ Отметьте плюс: +1, +3, +9 или -1 — по значимости встречи</div>
+<div>🎫 Каждые 2 плюса автоматически становятся 1 приездом</div>
+<div>📸 Прикрепляйте фото к бортам</div>
+<div>💎 Ловите редкие номера: палиндромы, круглые, повторы</div>
+<div>🛣️ Следите за топ-маршрутами и статистикой</div>
+<div>📈 Следите за серией и прогрессом целей</div>
+</div>
+<button class="hk-wc-btn" id="hkWelcomeStart">НАЧАТЬ РАБОТУ</button>
+<button class="hk-wc-skip" id="hkWelcomeSkip">Пропустить</button>
+</div>
+</div>
+<script>
+// © 2026 Miron K. All rights reserved.
+(function(){
+if(window.__hkLoaded) return; window.__hkLoaded = true;
+var HK_KEYS = ['xmas','newyear','feb23','mar8','may9','sep1'];
+var HK_NAMES = {xmas:'Рождество',newyear:'Новый год',feb23:'23 февраля',mar8:'8 Марта',may9:'9 Мая',sep1:'1 сентября'};
+var HK_RANGES = [
+{id:'xmas',    m1:0, d1:6,  m2:0, d2:8},
+{id:'newyear', m1:11,d1:15, m2:0, d2:13},
+{id:'feb23',   m1:1, d1:21, m2:1, d2:24},
+{id:'mar8',    m1:2, d1:6,  m2:2, d2:9},
+{id:'may9',    m1:4, d1:8,  m2:4, d2:10},
+{id:'sep1',    m1:7, d1:30, m2:8, d2:3}
+];
+function hkInRange(r, now){
+var m = now.getMonth(), d = now.getDate();
+if(r.m1 <= r.m2){ return (m === r.m1 && d >= r.d1) || (m === r.m2 && d <= r.d2) || (m > r.m1 && m < r.m2); }
+return (m === r.m1 && d >= r.d1) || (m === r.m2 && d <= r.d2);
+}
+function hkDetect(){
+var now = new Date();
+for(var i = 0; i < HK_RANGES.length; i++){ if(hkInRange(HK_RANGES[i], now)) return HK_RANGES[i].id; }
+return null;
+}
+function hkNavHeight(){
+var nav = document.querySelector('.bottom-nav') || document.querySelector('#bottomNav') || document.querySelector('nav');
+if(!nav) return 0;
+var cs = getComputedStyle(nav);
+var r = nav.getBoundingClientRect();
+if(cs.position === 'fixed' && r.bottom >= window.innerHeight - 2 && r.height > 0) return r.height;
+return 0;
+}
+function hkAdjustBottom(){
+var bottom = 14 + hkNavHeight();
+var cd = document.getElementById('hkCountdown');
+var btn = document.getElementById('hkSettingsBtn');
+var toast = document.getElementById('hkToast');
+if(cd) cd.style.bottom = bottom + 'px';
+if(btn) btn.style.bottom = bottom + 'px';
+if(toast) toast.style.bottom = bottom + 'px';
+var panel = document.getElementById('hkPanel');
+if(panel) panel.style.bottom = (bottom + 54) + 'px';
+}
+function hkUpdateCountdown(){
+var el = document.getElementById('hkCountdown');
+if(!el || el.style.display === 'none') return;
+var now = new Date();
+if(now.getMonth() === 0){
+  if(now.getDate() === 1){ el.innerHTML = '🎄 С НОВЫМ ГОДОМ! 🎄'; return; }
+  else { el.style.display = 'none'; return; }
+}
+var target = new Date(now.getFullYear(), 0, 1, 0, 0, 0);
+if(now >= target) target = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
+var diff = Math.max(0, target - now);
+var d = Math.floor(diff / 86400000);
+var h = Math.floor(diff % 86400000 / 3600000);
+var m = Math.floor(diff % 3600000 / 60000);
+var s = Math.floor(diff % 60000 / 1000);
+el.innerHTML = '🎆 До Нового года: ' + d + ' д ' + h + ' ч ' + m + ' мин ' + s + ' с';
+}
+function hkClearDeco(){
+var layer = document.getElementById('hkLayer');
+if(layer) layer.innerHTML = '';
+document.querySelectorAll('.hk-garland,.hk-snow').forEach(function(n){ n.remove(); });
+}
+function hkDecor(theme){
+hkClearDeco();
+if(!theme) return;
+if(theme === 'newyear' || theme === 'xmas'){
+var gar = document.createElement('div'); gar.className = 'hk-garland';
+var colors = ['#fbbf24','#ef4444','#34d399','#38bdf8','#f472b6'];
+for(var i = 0; i < 30; i++){
+var b = document.createElement('div'); b.className = 'hk-bulb';
+b.style.background = colors[i % 5];
+gar.appendChild(b);
+}
+document.body.appendChild(gar);
+hkSnow(24);
+}
+if(theme === 'mar8'){ hkPetals(18, '🌸'); }
+if(theme === 'sep1'){ hkPetals(10, '🍁'); }
+}
+function hkSnow(n){
+var w = document.createElement('div'); w.className = 'hk-snow';
+var glyphs = ['❄','❅','❆','•'];
+for(var i = 0; i < n; i++){
+var f = document.createElement('div'); f.className = 'hk-flake';
+f.textContent = glyphs[Math.floor(Math.random()*4)];
+f.style.left = (Math.random()*100) + 'vw';
+f.style.fontSize = (7 + Math.random()*12) + 'px';
+f.style.opacity = (0.35 + Math.random()*0.55).toFixed(2);
+var dur = (7 + Math.random()*9);
+f.style.animationDuration = dur + 's';
+f.style.animationDelay = (-Math.random()*10) + 's';
+w.appendChild(f);
+}
+document.body.appendChild(w);
+}
+function hkPetals(n, glyph){
+var w = document.createElement('div'); w.className = 'hk-snow';
+for(var i = 0; i < n; i++){
+var p = document.createElement('div'); p.className = 'hk-petal';
+p.textContent = glyph;
+p.style.left = (Math.random()*100) + 'vw';
+p.style.animationDuration = (9 + Math.random()*8) + 's';
+p.style.animationDelay = (-Math.random()*10) + 's';
+w.appendChild(p);
+}
+document.body.appendChild(w);
+}
+function hkApply(announce){
+var mode = localStorage.getItem('hkMode') || 'auto';
+var cur = null;
+if(mode === 'manual'){ cur = localStorage.getItem('hkHoliday') || null; }
+else if(mode === 'auto'){ cur = hkDetect(); }
+var body = document.body;
+HK_KEYS.forEach(function(t){ body.classList.remove('hk-on','hk-theme-' + t); });
+if(cur){ body.classList.add('hk-on','hk-theme-' + cur); }
+hkDecor(cur);
+var cd = document.getElementById('hkCountdown');
+if(cd){
+  var now = new Date();
+  var showCountdown = (cur === 'newyear') && !(now.getMonth() === 0 && now.getDate() > 1);
+  cd.style.display = showCountdown ? 'block' : 'none';
+}
+hkAdjustBottom();
+hkUpdateCountdown();
+if(announce){
+if(cur) hkToast('Праздничная тема: ' + HK_NAMES[cur]);
+else hkToast('Праздничная тема отключена');
+}
+}
+function hkSplashMode(){ return localStorage.getItem('hkSplash') || 'full'; }
+function hkSplashDuration(){
+var mode = hkSplashMode();
+if(mode === 'off') return 0;
+var last = parseInt(localStorage.getItem('hkSplashLast') || '0', 10);
+if(Date.now() - last > 5 * 60 * 1000) return 3500;
+return 1000;
+}
+function hkRunSplash(){
+var sp = document.getElementById('hkSplash');
+var dur = hkSplashDuration();
+var done = function(){ hkHideSplash(); hkAfterSplash(); };
+if(dur <= 0){ done(); return; }
+localStorage.setItem('hkSplashLast', String(Date.now()));
+var deco = document.getElementById('hkSplashDeco');
+if(deco){
+deco.innerHTML = '';
+for(var i = 0; i < 40; i++){
+var st = document.createElement('div'); st.className = 'hk-splash-star';
+st.style.left = (Math.random()*100) + '%';
+st.style.top = (Math.random()*70) + '%';
+st.style.animationDelay = (Math.random()*3) + 's';
+deco.appendChild(st);
+}
+var mode = localStorage.getItem('hkMode') || 'auto';
+var theme = '';
+if(mode === 'auto'){ theme = hkDetect() || ''; }
+else if(mode === 'manual'){ theme = localStorage.getItem('hkHoliday') || ''; }
+if(theme === 'newyear' || theme === 'xmas'){
+var tree = document.createElement('div'); tree.className = 'hk-splash-deco'; tree.textContent = '🎄';
+tree.style.left = '12%'; tree.style.top = '24%'; deco.appendChild(tree);
+}
+if(theme === 'may9'){
+var star = document.createElement('div'); star.className = 'hk-splash-deco'; star.textContent = '⭐';
+star.style.right = '14%'; star.style.top = '22%'; deco.appendChild(star);
+}
+if(theme === 'mar8'){
+var fl = document.createElement('div'); fl.className = 'hk-splash-deco'; fl.textContent = '🌸';
+fl.style.right = '12%'; fl.style.top = '26%'; deco.appendChild(fl);
+}
+var cnt = document.getElementById('hkSplashCount');
+if(cnt){
+  if(theme === 'newyear' || theme === 'xmas'){
+    var now = new Date();
+    if(now.getMonth() === 0 && now.getDate() === 1){ cnt.textContent = 'С Новым годом! 🎄'; cnt.style.display = ''; }
+    else if(now.getMonth() === 0){ cnt.textContent = ''; cnt.style.display = 'none'; }
+    else{
+      var t = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
+      var d = Math.ceil((t - now) / 86400000);
+      cnt.textContent = 'До Нового года: ' + d + ' дн.';
+      cnt.style.display = '';
+    }
+  } else { cnt.textContent = ''; cnt.style.display = 'none'; }
+}
+}
+sp.classList.remove('hide'); sp.classList.add('show');
+var fill = document.getElementById('hkSplashFill');
+if(fill){ fill.style.transition = 'width ' + (dur/1000) + 's linear'; fill.style.width = '0%';
+requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.width = '100%'; }); }); }
+sp.__timer = setTimeout(done, dur);
+sp.onclick = function(){ if(sp.__timer){ clearTimeout(sp.__timer); } done(); };
+}
+function hkHideSplash(){
+var sp = document.getElementById('hkSplash');
+if(!sp) return;
+sp.classList.add('hide');
+setTimeout(function(){ sp.classList.remove('show'); }, 460);
+}
+function hkAfterSplash(){
+if(!localStorage.getItem('hkWelcomeShown')){
+var w = document.getElementById('hkWelcome');
+if(w) w.classList.add('open');
+}
+}
+function hkCloseWelcome(){
+localStorage.setItem('hkWelcomeShown','1');
+var w = document.getElementById('hkWelcome');
+if(w) w.classList.remove('open');
+hkConfettiBurst();
+}
+function hkToast(msg){
+var t = document.getElementById('hkToast');
+if(!t){
+t = document.createElement('div'); t.id = 'hkToast';
+document.body.appendChild(t);
+}
+t.textContent = msg;
+t.style.bottom = (14 + hkNavHeight()) + 'px';
+t.classList.add('show');
+clearTimeout(t.__tm);
+t.__tm = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function hkConfettiBurst(){
+var colors = ['#fbbf24','#ef4444','#34d399','#38bdf8','#f472b6','#a78bfa'];
+for(var i = 0; i < 26; i++){
+var c = document.createElement('div'); c.className = 'hk-confetti';
+c.style.left = (45 + Math.random()*10) + 'vw';
+c.style.top = '20vh';
+c.style.background = colors[Math.floor(Math.random()*colors.length)];
+c.style.animationDuration = (0.9 + Math.random()*0.7) + 's';
+c.style.animationDelay = (Math.random()*0.25) + 's';
+c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+document.body.appendChild(c);
+(function(node){ setTimeout(function(){ node.remove(); }, 1900); })(c);
+}
+}
+function hkInitPanel(){
+var btn = document.getElementById('hkSettingsBtn');
+var panel = document.getElementById('hkPanel');
+var modeSel = document.getElementById('hkMode');
+var manSel = document.getElementById('hkManualSel');
+var splSel = document.getElementById('hkSplashMode');
+var closeBtn = document.getElementById('hkPanelClose');
+if(!btn || !panel) return;
+modeSel.value = localStorage.getItem('hkMode') || 'auto';
+manSel.value = localStorage.getItem('hkHoliday') || '';
+splSel.value = hkSplashMode();
+manSel.disabled = (modeSel.value !== 'manual');
+btn.onclick = function(e){ e.stopPropagation(); panel.classList.toggle('open'); hkAdjustBottom(); };
+closeBtn.onclick = function(){ panel.classList.remove('open'); };
+modeSel.onchange = function(){
+localStorage.setItem('hkMode', modeSel.value);
+manSel.disabled = (modeSel.value !== 'manual');
+hkApply(true);
+};
+manSel.onchange = function(){
+localStorage.setItem('hkHoliday', manSel.value);
+hkApply(true);
+};
+splSel.onchange = function(){ localStorage.setItem('hkSplash', splSel.value); };
+}
+function hkInit(){
+hkApply(false);
+hkInitPanel();
+hkAdjustBottom();
+hkRunSplash();
+setInterval(hkUpdateCountdown, 1000);
+setInterval(function(){ hkApply(false); }, 60000);
+window.addEventListener('resize', hkAdjustBottom);
+document.addEventListener('click', function(e){
+var t = e.target;
+if(t && (t.classList.contains('btn-primary') || (t.closest && t.closest('.btn-primary')))){
+hkConfettiBurst();
+}
+}, true);
+var ws = document.getElementById('hkWelcomeStart');
+var wk = document.getElementById('hkWelcomeSkip');
+if(ws) ws.onclick = hkCloseWelcome;
+if(wk) wk.onclick = hkCloseWelcome;
+}
+if(document.readyState === 'loading'){
+document.addEventListener('DOMContentLoaded', hkInit);
+} else { hkInit(); }
+})();
+</script>
+</body>
+</html>
